@@ -15,10 +15,10 @@
     <a href="/portail/salarie/voeux" title="Mes vœux"><span class="ic">💌</span><span class="lbl">Mes vœux</span></a>
     <% if (locals.isManager) { %><a href="/portail/manager/" title="Manager"><span class="ic">🧑‍💼</span><span class="lbl">Manager</span></a><% } %>
     <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/bo" title="Back-office"><span class="ic">🗂️</span><span class="lbl">Back-office</span></a><% } %>
-    <% if (user.role === 'admin') { %><a href="/bo/parametres/sso" title="Paramètres SSO"><span class="ic">⚙️</span><span class="lbl">SSO</span></a><% } %>
     <% if (user.role === 'formateur' || user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/formateur/" title="Émargement"><span class="ic">🖊️</span><span class="lbl">Émargement</span></a><% } %>
   </nav>
   <div class="sidebar-foot">
+    <% if (user.role === 'admin') { %><a href="/bo/parametres/sso" title="Paramétrage" class="side-settings"><span class="ic">⚙️</span><span class="lbl">Paramétrage</span></a><% } %>
     <div class="whoami" title="<%= user.prenom %> <%= user.nom %> (<%= user.role %>)">
       <span class="ic">👤</span><span class="lbl"><%= user.prenom %> <%= user.nom %><br><em><%= user.role %></em></span>
     </div>
