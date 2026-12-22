@@ -25,4 +25,10 @@ module.exports = {
   // S-ORDO) ; sinon SQLite local pour le developpement.
   dbUrl: process.env.DATABASE_URL || '',
   dbPath: path.resolve(__dirname, '..', process.env.DATABASE_PATH || 'data/formation.db'),
+  // OIDC (LemonLDAP::NG auth.adapei42.fr) — actif si OIDC_ISSUER + OIDC_CLIENT_ID + OIDC_CLIENT_SECRET
+  oidc: {
+    enabled: !!(process.env.OIDC_ISSUER && process.env.OIDC_CLIENT_ID && process.env.OIDC_CLIENT_SECRET),
+    only: process.env.OIDC_ONLY === '1',
+    issuer: process.env.OIDC_ISSUER || '',
+  },
 };

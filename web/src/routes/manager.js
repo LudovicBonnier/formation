@@ -34,6 +34,7 @@ router.post('/voeux/:id/traiter', async (req, res) => {
   }
   await db.run(`UPDATE voeux SET statut=?, reponse=?, traite_par=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
     [req.body.statut, req.body.reponse || null, req.user.id, req.params.id]);
+  require('../mail').notifyVoeuTraite(req.params.id).catch(() => {});
   res.redirect('/portail/manager/');
 });
 
@@ -55,6 +56,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
   }
   try {
     await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, req.body.user_id, req.user.id]);
+    require('../mail').notifyInscription(req.params.id, req.body.user_id).catch(() => {});
   } catch (e) { /* doublon ignoré */ }
   res.redirect('/portail/manager/sessions/' + req.params.id);
 });

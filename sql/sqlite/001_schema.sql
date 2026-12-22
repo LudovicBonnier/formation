@@ -86,3 +86,10 @@ CREATE TABLE IF NOT EXISTS emargements (
   created_at    TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (session_id, user_id, date)
 );
+
+-- Sessions HTTP persistantes (store express-session)
+CREATE TABLE IF NOT EXISTS http_sessions (
+  sid     TEXT PRIMARY KEY,
+  data    TEXT NOT NULL,
+  expires TEXT NOT NULL
+);

@@ -37,6 +37,70 @@ router.get('/sessions/:id/emargement', async (req, res) => {
   res.render('formateur/emargement', { titre: 'Émargement', s, inscrits, date, map, today: new Date().toISOString().slice(0, 10) });
 });
 
+// ---------- Export PDF de la feuille d'émargement (Qualiopi) ----------
+router.get('/sessions/:id/emargement/pdf', async (req, res) => {
+  const PDFDocument = require('pdfkit');
+  const s = await db.get(`SELECT s.*, f.titre AS formation_titre, f.organisme, u.nom AS formateur_nom, u.prenom AS formateur_prenom
+    FROM sessions s JOIN formations f ON f.id=s.formation_id LEFT JOIN users u ON u.id=s.formateur_id WHERE s.id=?`, [req.params.id]);
+  if (!s) return res.status(404).render('error', { code: 404, message: 'Session introuvable' });
+  if (s.formateur_id !== req.user.id && !['backoffice', 'admin'].includes(req.user.role)) {
+    return res.status(403).render('error', { code: 403, message: 'Non autorisé' });
+  }
+  const date = req.query.date || new Date().toISOString().slice(0, 10);
+  const inscrits = await db.all(`SELECT u.id AS user_id, u.nom, u.prenom, u.email, u.plateforme, u.etablissement
+    FROM inscriptions i JOIN users u ON u.id=i.user_id WHERE i.session_id=? ORDER BY u.nom, u.prenom`, [s.id]);
+  const em = await db.all('SELECT user_id, present, signature FROM emargements WHERE session_id=? AND date=?', [s.id, date]);
+  const map = {}; em.forEach(e => { map[e.user_id] = e; });
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="emargement-session-${s.id}-${date}.pdf"`);
+  const doc = new PDFDocument({ size: 'A4', margin: 40 });
+  doc.pipe(res);
+
+  const fmt = (d) => { if (!d) return ''; const dt = new Date(d); return isNaN(dt.getTime()) ? String(d).slice(0, 10) : dt.toISOString().slice(0, 10); };
+
+  doc.fontSize(15).text("FEUILLE D'ÉMARGEMENT — FORMATION PROFESSIONNELLE", { align: 'center' });
+  doc.moveDown(0.4);
+  doc.fontSize(10).text('Organisme certifié Qualiopi : ADAPEI 42');
+  doc.text(`Formation : ${s.formation_titre}`);
+  doc.text(`Organisme formateur : ${s.organisme || ''}`);
+  doc.text(`Dates de la session : ${fmt(s.date_debut)} → ${fmt(s.date_fin)}   Lieu : ${s.lieu || ''}`);
+  doc.text(`Formateur : ${s.formateur_prenom || ''} ${s.formateur_nom || ''}`);
+  doc.text(`Date d'émargement : ${date}`);
+  doc.moveDown();
+
+  const top = doc.y;
+  doc.fontSize(9).font('Helvetica-Bold');
+  doc.text('Nom', 40, top, { width: 100 });
+  doc.text('Prénom', 140, top, { width: 80 });
+  doc.text('Établissement', 220, top, { width: 110 });
+  doc.text('Présent', 330, top, { width: 45 });
+  doc.text('Signature', 385, top, { width: 170 });
+  doc.font('Helvetica');
+  doc.moveTo(40, top + 13).lineTo(555, top + 13).stroke();
+  let y = top + 18;
+  for (const i of inscrits) {
+    if (y > 720) { doc.addPage(); y = 60; }
+    const e = map[i.user_id];
+    doc.text(i.nom.toUpperCase(), 40, y, { width: 100 });
+    doc.text(i.prenom, 140, y, { width: 80 });
+    doc.text(i.etablissement || '', 220, y, { width: 110 });
+    doc.text(e && e.present ? 'X' : '', 330, y, { width: 45 });
+    if (e && e.signature && e.signature.startsWith('data:image/png;base64,')) {
+      try {
+        const buf = Buffer.from(e.signature.split(',')[1], 'base64');
+        doc.image(buf, 385, y - 4, { fit: [160, 45] });
+      } catch (err) { /* signature illisible : ignoree */ }
+    }
+    y += 50;
+    doc.moveTo(40, y - 6).lineTo(555, y - 6).strokeColor('#dddddd').stroke();
+  }
+  doc.moveDown(2);
+  doc.fontSize(8).fillColor('#666666')
+     .text(`Édité le ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC — formation.adapei42.fr — document généré électroniquement, signatures conservées en base.`, 40, doc.y, { width: 515 });
+  doc.end();
+});
+
 // ---------- Enregistrer l'émargement (JSON) ----------
 router.post('/sessions/:id/emargement', async (req, res) => {
   const s = await db.get('SELECT formateur_id FROM sessions WHERE id=?', [req.params.id]);

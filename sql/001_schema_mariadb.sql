@@ -89,3 +89,10 @@ CREATE INDEX idx_voeux_user          ON voeux(user_id);
 CREATE INDEX idx_voeux_statut        ON voeux(statut);
 CREATE INDEX idx_inscriptions_session ON inscriptions(session_id);
 CREATE INDEX idx_emargements_session ON emargements(session_id);
+
+-- Sessions HTTP persistantes (store express-session)
+CREATE TABLE IF NOT EXISTS http_sessions (
+  sid    VARCHAR(255) PRIMARY KEY,
+  data   LONGTEXT NOT NULL,
+  expires DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

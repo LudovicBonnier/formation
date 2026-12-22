@@ -20,6 +20,12 @@ async function ensureSchemaAndSeed() {
   if (db.driver === 'sqlite') {
     await db.execFile(path.join(__dirname, '..', '..', '..', 'sql', 'sqlite', '001_schema.sql'));
   }
+  // Migration : table des sessions persistantes (si base existante)
+  await db.run(`CREATE TABLE IF NOT EXISTS http_sessions (
+    sid ${db.driver === 'sqlite' ? 'TEXT' : 'VARCHAR(255)'} PRIMARY KEY,
+    data ${db.driver === 'sqlite' ? 'TEXT' : 'LONGTEXT'} NOT NULL,
+    expires ${db.driver === 'sqlite' ? 'TEXT' : 'DATETIME'} NOT NULL
+  )`);
   const count = await db.get('SELECT COUNT(*) AS n FROM users');
   if (count && count.n > 0) return;
 

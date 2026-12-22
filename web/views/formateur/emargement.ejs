@@ -27,6 +27,7 @@
 </table>
 <% if (inscrits.length === 0) { %><p class="muted">Aucun inscrit sur cette session.</p><% } %>
 <p><button id="save-emargement" class="btn btn-primary">💾 Enregistrer l'émargement</button>
+   <a class="btn" href="/portail/formateur/sessions/<%= s.id %>/emargement/pdf?date=<%= date %>" target="_blank">📄 Exporter en PDF</a>
    <span id="save-status" class="muted"></span></p>
 <script>window.SESSION_ID = <%= s.id %>; window.EMARGEMENT_DATE = "<%= date %>";</script>
 <script src="/js/emargement.js"></script>

@@ -75,8 +75,44 @@ Prérequis : accès SSH `ssh s-ordo` (clé déposée), DNS `formation.adapei42.f
    ```
 4. Vérifier : `https://formation.adapei42.fr/healthz`
 
-## Prochaines étapes (partie fonctionnelle)
+## Fonctionnalités en place
 
-La structure technique est en place (auth, rôles, BDD, déploiement) ; les
-fonctionnalités métier (catalogue, vœux, inscriptions, taux de
-remplissage, émargement signé) seront développées ensuite.
+- **4 portails** : salarié (catalogue + vœux), manager (validation + inscriptions),
+  back-office (CRUD, taux de remplissage), formateur (émargement signé + **export PDF Qualiopi**)
+- **Sessions persistantes** en base (`http_sessions`) — survivent aux redémarrages
+- **SSO OIDC** LemonLDAP::NG (`auth.adapei42.fr`) — voir config ci-dessous
+- **Notifications email** (nouveau vœu → manager/back-office, décision → salarié,
+  inscription → salarié + manager) — SMTP ou log console si non configuré
+- **Imports Excel** : `node scripts/import-formations.js` (catalogue) et
+  `node scripts/import-inscriptions.js` (inscriptions) depuis `sql/*.json`
+
+## Configuration SSO OIDC (LemonLDAP::NG)
+
+1. Dans le manager LemonNG (`auth.adapei42.fr`), déclarer un client OIDC :
+   - **redirect URI** : `https://formation.adapei42.fr/auth/callback`
+   - scopes : `openid profile email` (+ `groups` pour le mapping de rôles)
+2. Sur S-ORDO, ajouter dans `/opt/formation-app/web/.env` :
+   ```env
+   OIDC_ISSUER=https://auth.adapei42.fr
+   OIDC_CLIENT_ID=<client_id>
+   OIDC_CLIENT_SECRET=<secret>     # a ecrire directement sur le serveur, jamais dans le depot
+   OIDC_REDIRECT_URI=https://formation.adapei42.fr/auth/callback
+   OIDC_ROLE_CLAIM=groups
+   OIDC_ADMIN_GROUPS=formation-admin
+   OIDC_BACKOFFICE_GROUPS=formation-backoffice|rh
+   # OIDC_ONLY=1 pour desactiver le login local
+   ```
+3. `sudo systemctl restart formation-app` — le bouton « SSO ADAPEI 42 »
+   apparaît sur la page de connexion. Les comptes sont provisionnés
+   automatiquement à la première connexion (rôle selon les groupes).
+
+## Configuration email (SMTP)
+
+Dans le même `.env` : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
+`MAIL_FROM`. Sans `SMTP_HOST`, les emails sont logués dans
+`journalctl -u formation-app` (mode recette).
+
+## Prochaines étapes possibles
+
+Connexion annuaire pour les managers (rattachement auto), convocations,
+exports statistiques Qualiopi, reset de mot de passe admin uniquement.

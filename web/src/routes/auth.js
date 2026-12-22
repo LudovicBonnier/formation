@@ -15,7 +15,8 @@ function verifyPassword(password, stored) {
 
 router.get('/login', (req, res) => {
   if (req.user) return res.redirect('/');
-  res.render('login', { error: null });
+  const config = require('../config');
+  res.render('login', { error: null, oidcEnabled: config.oidc.enabled, oidcOnly: config.oidc.only });
 });
 
 router.post('/login', async (req, res) => {

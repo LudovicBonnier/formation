@@ -4,6 +4,7 @@ const express = require('express');
 const session = require('express-session');
 const config = require('./config');
 const { loadUser } = require('./middleware/auth');
+const DbSessionStore = require('./db/session-store');
 
 function createApp() {
   const app = express();
@@ -23,6 +24,7 @@ function createApp() {
     secret: config.sessionSecret,
     resave: false,
     saveUninitialized: false,
+    store: new DbSessionStore(),   // sessions persistantes en base
     cookie: {
       httpOnly: true,
       secure: config.baseUrl.startsWith('https://'),
@@ -53,6 +55,7 @@ function createApp() {
 
   app.get('/healthz', (req, res) => res.json({ status: 'ok', app: 'formation', env: config.env }));
 
+  app.use('/', require('./routes/oidc'));
   app.use('/', require('./routes/auth'));
   app.use('/', require('./routes/index'));
 
