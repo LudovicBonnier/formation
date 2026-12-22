@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   nom           TEXT NOT NULL,
   prenom        TEXT NOT NULL,
   role          TEXT NOT NULL DEFAULT 'salarie'
-                CHECK (role IN ('salarie','formateur','backoffice','admin')),
+                CHECK (role IN ('salarie','manager','formateur','backoffice','admin')),
   manager_id    INTEGER REFERENCES users(id),
   plateforme    TEXT,
   etablissement TEXT,
@@ -98,4 +98,9 @@ CREATE TABLE IF NOT EXISTS http_sessions (
 CREATE TABLE IF NOT EXISTS settings (
   `key` TEXT PRIMARY KEY,
   value TEXT
+);
+
+-- Groupes AD découverts via SSO
+CREATE TABLE IF NOT EXISTS oidc_groups (
+  name TEXT PRIMARY KEY
 );

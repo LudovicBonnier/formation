@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   nom           VARCHAR(100) NOT NULL,
   prenom        VARCHAR(100) NOT NULL,
-  role          ENUM('salarie','formateur','backoffice','admin') NOT NULL DEFAULT 'salarie',
+  role          ENUM('salarie','manager','formateur','backoffice','admin') NOT NULL DEFAULT 'salarie',
   manager_id    INT NULL REFERENCES users(id),
   plateforme    VARCHAR(100),
   etablissement VARCHAR(100),
@@ -101,4 +101,9 @@ CREATE TABLE IF NOT EXISTS http_sessions (
 CREATE TABLE IF NOT EXISTS settings (
   `key` VARCHAR(100) PRIMARY KEY,
   value TEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Groupes AD découverts via les connexions SSO ( alimentent les listes du portail admin )
+CREATE TABLE IF NOT EXISTS oidc_groups (
+  name VARCHAR(191) PRIMARY KEY
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

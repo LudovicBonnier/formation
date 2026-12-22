@@ -182,9 +182,11 @@ function requireAdmin(req, res, next) {
 router.get('/parametres/sso', requireAdmin, async (req, res) => {
   const settings = require('../settings');
   const s = await settings.getAll();
+  const groupes = await db.all('SELECT name FROM oidc_groups ORDER BY name');
   res.render('backoffice/sso', {
     titre: 'Paramètres SSO (LemonNG)',
     s,
+    groupes: groupes.map((g) => g.name),
     oidcEnabled: require('../config').oidc.enabled,
     saved: req.query.saved === '1',
   });
@@ -192,9 +194,19 @@ router.get('/parametres/sso', requireAdmin, async (req, res) => {
 
 router.post('/parametres/sso', requireAdmin, async (req, res) => {
   const settings = require('../settings');
-  await settings.set('oidc_role_claim', (req.body.oidc_role_claim || 'groups').trim());
-  await settings.set('oidc_admin_groups', (req.body.oidc_admin_groups || '').trim());
-  await settings.set('oidc_backoffice_groups', (req.body.oidc_backoffice_groups || '').trim());
+  const b = req.body;
+  await settings.set('oidc_role_claim', (b.oidc_role_claim || 'groups').trim());
+  // chaque profil : sélection multiple (tableau) + saisie manuelle éventuelle
+  const merge = (sel, manuel) => {
+    const list = (Array.isArray(sel) ? sel : sel ? [sel] : []).map((x) => String(x).trim()).filter(Boolean);
+    if (manuel) list.push(...String(manuel).split(/[|,;]/).map((x) => x.trim()).filter(Boolean));
+    return [...new Set(list)].join('|');
+  };
+  await settings.set('oidc_groups_admin', merge(b.admin_groups, b.admin_groups_new));
+  await settings.set('oidc_groups_formateur', merge(b.formateur_groups, b.formateur_groups_new));
+  await settings.set('oidc_groups_manager', merge(b.manager_groups, b.manager_groups_new));
+  // back-office (profil technique des gestionnaires de formation) : champ avancé
+  await settings.set('oidc_backoffice_groups', merge(b.backoffice_groups, b.backoffice_groups_new));
   res.redirect('/bo/parametres/sso?saved=1');
 });
 

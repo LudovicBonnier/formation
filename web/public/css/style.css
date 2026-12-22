@@ -78,3 +78,7 @@ body {
 .btn-danger { background: #dc2626; color: #fff; }
 canvas.signature { border: 1px dashed #94a3b8; border-radius: 6px; background: #fff; cursor: crosshair; touch-action: none; }
 .sig-preview { max-width: 260px; max-height: 80px; border: 1px solid var(--border); border-radius: 6px; }
+select[multiple] { padding: 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: #fff; }
+select[multiple] option { padding: 4px 6px; }
+fieldset legend { font-size: 14px; }
+kbd { background: #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 12px; }

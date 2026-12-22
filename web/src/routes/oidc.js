@@ -39,17 +39,43 @@ function getClient() {
   return clientPromise;
 }
 
-// Mapping de rôles lu en base (modifiable depuis le portail admin), fallback sur l'env
+// Groupes reçus dans un claim (tableau ou chaîne séparée)
+function groupsOf(claims, claim) {
+  const raw = claims[claim];
+  return (Array.isArray(raw) ? raw : String(raw || '').split(/[|,;]/))
+    .map((g) => String(g).trim()).filter(Boolean);
+}
+
+// Mapping de rôles lu en base (modifiable depuis le portail admin), fallback sur l'env.
+// Précedence : admin > backoffice > formateur > manager > salarie (défaut)
 async function roleFromClaims(claims) {
   const settings = require('../settings');
   const claim = (await settings.get('oidc_role_claim')) || process.env.OIDC_ROLE_CLAIM || 'groups';
-  const raw = claims[claim];
-  const groups = Array.isArray(raw) ? raw : String(raw || '').split(/[|,;]/);
-  const adminGroups = String((await settings.get('oidc_admin_groups')) || process.env.OIDC_ADMIN_GROUPS || 'formation-admin').split('|');
-  const boGroups = String((await settings.get('oidc_backoffice_groups')) || process.env.OIDC_BACKOFFICE_GROUPS || 'formation-backoffice|rh').split('|');
-  if (groups.some((g) => adminGroups.includes(String(g).trim()))) return 'admin';
-  if (groups.some((g) => boGroups.includes(String(g).trim()))) return 'backoffice';
+  const groups = groupsOf(claims, claim);
+  const pick = async (key, envVar) =>
+    String((await settings.get(key)) || process.env[envVar] || '').split('|').map((s) => s.trim()).filter(Boolean);
+  const admin = await pick('oidc_groups_admin', 'OIDC_ADMIN_GROUPS');
+  const bo = await pick('oidc_backoffice_groups', 'OIDC_BACKOFFICE_GROUPS');
+  const formateur = await pick('oidc_groups_formateur', 'OIDC_FORMATEUR_GROUPS');
+  const manager = await pick('oidc_groups_manager', 'OIDC_MANAGER_GROUPS');
+  if (groups.some((g) => admin.includes(g))) return 'admin';
+  if (groups.some((g) => bo.includes(g))) return 'backoffice';
+  if (groups.some((g) => formateur.includes(g))) return 'formateur';
+  if (groups.some((g) => manager.includes(g))) return 'manager';
   return 'salarie';
+}
+
+// Enregistre les groupes vus (alimentent les listes déroulantes du portail admin)
+async function recordGroups(groups) {
+  const K = 'name';
+  for (const g of groups) {
+    if (!g) continue;
+    if (db.driver === 'sqlite') {
+      await db.run(`INSERT INTO oidc_groups (${K}) VALUES (?) ON CONFLICT(${K}) DO NOTHING`, [g]);
+    } else {
+      await db.run(`INSERT IGNORE INTO oidc_groups (${K}) VALUES (?)`, [g]);
+    }
+  }
 }
 
 function slug(s) {
@@ -101,7 +127,10 @@ router.get('/auth/callback', async (req, res, next) => {
       const userinfo = await client.userinfo(tokenset);
       claims = { ...claims, ...userinfo };
     } catch (e) { console.error('[oidc] userinfo en echec:', e.message); }
-    console.log(`[oidc] claims reçus pour ${claims.email}: groups=${JSON.stringify(claims[process.env.OIDC_ROLE_CLAIM || 'groups'])}`);
+    const claimName = (await require('../settings').get('oidc_role_claim')) || process.env.OIDC_ROLE_CLAIM || 'groups';
+    const groups = groupsOf(claims, claimName);
+    console.log(`[oidc] claims reçus pour ${claims.email}: ${claimName}=${JSON.stringify(groups)}`);
+    await recordGroups(groups).catch(() => {});
     delete req.session.oidcState;
     delete req.session.oidcNonce;
 
@@ -109,9 +138,10 @@ router.get('/auth/callback', async (req, res, next) => {
     if (!email) return res.status(400).render('error', { code: 400, message: 'Le portail SSO n\'a pas retourne d\'email.' });
 
     let user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
-    // Met à jour le rôle à chaque connexion selon le mapping courant (modifiable depuis le portail admin)
+    // Met à jour le rôle à chaque connexion selon le mapping courant.
+    // Un rôle "salarie" (défaut) ne rétrograde jamais un compte existant (ex. backoffice).
     const role = await roleFromClaims(claims);
-    if (user && user.role !== role) {
+    if (user && role !== 'salarie' && user.role !== role) {
       await db.run('UPDATE users SET role=? WHERE id=?', [role, user.id]);
       user.role = role;
       console.log(`[oidc] role de ${email} mis a jour: ${role}`);

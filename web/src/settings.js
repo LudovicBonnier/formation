@@ -4,7 +4,9 @@ const db = require('./db/database');
 
 const DEFAULTS = {
   oidc_role_claim: 'groups',
-  oidc_admin_groups: 'formation-admin',
+  oidc_groups_admin: 'formation-admin',
+  oidc_groups_formateur: '',
+  oidc_groups_manager: '',
   oidc_backoffice_groups: 'formation-backoffice|rh',
 };
 

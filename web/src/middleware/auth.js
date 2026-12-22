@@ -9,9 +9,9 @@ async function loadUser(req, res, next) {
     if (u) {
       req.user = u;
       res.locals.user = u;
-      // Un manager = un utilisateur qui a au moins un subordonne
+      // Un manager = rôle manager/backoffice/admin, ou un utilisateur qui a au moins un subordonné
       const team = await db.get('SELECT COUNT(*) AS n FROM users WHERE manager_id = ? AND actif = 1', [u.id]);
-      res.locals.isManager = u.role === 'backoffice' || u.role === 'admin' || (team && team.n > 0);
+      res.locals.isManager = ['manager', 'backoffice', 'admin'].includes(u.role) || (team && team.n > 0);
     } else {
       req.session.destroy(() => {});
     }

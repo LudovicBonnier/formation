@@ -12,7 +12,7 @@
   <div class="form-row">
     <label>Rôle
       <select name="role">
-        <% ['salarie','formateur','backoffice','admin'].forEach(r => { %>
+        <% ['salarie','manager','formateur','backoffice','admin'].forEach(r => { %>
           <option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= r %></option>
         <% }) %>
       </select>

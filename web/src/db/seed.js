@@ -38,8 +38,33 @@ async function ensureSchemaAndSeed() {
   const upsertSetting = db.driver === 'sqlite'
     ? `INSERT INTO settings (${K}, value) VALUES (?,?) ON CONFLICT(${K}) DO UPDATE SET value=excluded.value`
     : `INSERT INTO settings (${K}, value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)`;
-  for (const [k, v] of Object.entries({ oidc_role_claim: 'groups', oidc_admin_groups: 'formation-admin', oidc_backoffice_groups: 'formation-backoffice|rh' })) {
+  for (const [k, v] of Object.entries({
+    oidc_role_claim: 'groups',
+    oidc_groups_admin: 'formation-admin',
+    oidc_groups_formateur: '',
+    oidc_groups_manager: '',
+    oidc_backoffice_groups: 'formation-backoffice|rh',
+  })) {
     await db.run(upsertSetting, [k, v]);
+  }
+  // Table des groupes SSO découverts
+  await db.run(`CREATE TABLE IF NOT EXISTS oidc_groups (name ${db.driver === 'sqlite' ? 'TEXT' : 'VARCHAR(191)'} PRIMARY KEY)`);
+  // Migration du role 'manager' (MariaDB: ALTER, SQLite: recopie de table)
+  if (db.driver === 'mariadb') {
+    await db.run(`ALTER TABLE users MODIFY role ENUM('salarie','manager','formateur','backoffice','admin') NOT NULL DEFAULT 'salarie'`).catch(() => {});
+  } else {
+    const hasMgr = await db.get(`SELECT sql FROM sqlite_master WHERE name='users'`);
+    if (hasMgr && !String(hasMgr.sql).includes("'manager'")) {
+      await db.run(`CREATE TABLE users_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+        nom TEXT NOT NULL, prenom TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'salarie' CHECK (role IN ('salarie','manager','formateur','backoffice','admin')),
+        manager_id INTEGER REFERENCES users_new(id), plateforme TEXT, etablissement TEXT,
+        actif INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
+      await db.run(`INSERT INTO users_new SELECT * FROM users`);
+      await db.run(`DROP TABLE users`);
+      await db.run(`ALTER TABLE users_new RENAME TO users`);
+    }
   }
 
   const count = await db.get('SELECT COUNT(*) AS n FROM users');

@@ -5,7 +5,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const router = express.Router();
 
 router.get('/', requireAuth, (req, res) => {
-  const map = { salarie: '/portail/salarie', formateur: '/portail/formateur', backoffice: '/portail/backoffice', admin: '/portail/backoffice' };
+  const map = { salarie: '/portail/salarie', manager: '/portail/manager', formateur: '/portail/formateur', backoffice: '/portail/backoffice', admin: '/portail/backoffice' };
   res.redirect(map[req.user.role] || '/portail/salarie');
 });
 
