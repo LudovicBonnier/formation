@@ -14,6 +14,8 @@ if (process.env.SMTP_HOST) {
     port: parseInt(process.env.SMTP_PORT || '587', 10),
     secure: process.env.SMTP_SECURE === '1',
     auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+    // Relais interne avec certificat auto-signe : SMTP_TLS_REJECT_UNAUTHORIZED=0
+    tls: { rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== '0' },
   });
 }
 

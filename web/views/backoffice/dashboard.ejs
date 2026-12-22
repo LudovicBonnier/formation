@@ -42,7 +42,7 @@
       <td><%= v.prenom %> <%= v.nom %></td>
       <td><%= v.formation_titre || '—' %></td>
       <td><%= v.commentaire || '' %></td>
-      <td><%= (v.created_at||'').slice(0,10) %></td>
+      <td><%= fmtDate(v.created_at) %></td>
       <td><a class="btn btn-small" href="/bo/voeux">traiter</a></td>
     </tr>
   <% }) %>

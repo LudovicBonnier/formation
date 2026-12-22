@@ -82,7 +82,16 @@ router.get('/auth/callback', async (req, res, next) => {
       return res.status(400).render('error', { code: 400, message: 'State OIDC invalide (session expiree ? reessayez).' });
     }
     const redirectUri = process.env.OIDC_REDIRECT_URI || config.baseUrl + '/auth/callback';
-    const tokenset = await client.callback(redirectUri, params, { state: req.session.oidcState, nonce: req.session.oidcNonce });
+    let tokenset;
+    try {
+      tokenset = await client.callback(redirectUri, params, { state: req.session.oidcState, nonce: req.session.oidcNonce });
+    } catch (e) {
+      console.error('[oidc] erreur callback:', e.error || e.message, e.error_description || '');
+      return res.status(502).render('error', {
+        code: 502,
+        message: `Erreur du portail SSO (${e.error || e.message}). Si « invalid_client » : le OIDC_CLIENT_SECRET du .env de S-ORDO ne correspond pas au secret du client « formation » dans LemonNG — recopiez-le exactement.`,
+      });
+    }
     const claims = tokenset.claims();
     delete req.session.oidcState;
     delete req.session.oidcNonce;
