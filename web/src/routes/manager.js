@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
   const adUsers = await ldap.listAdUsers();
   const localEmails = new Set((await db.all('SELECT email FROM users WHERE actif=1')).map((u) => u.email.toLowerCase()));
   const adOnly = adUsers.filter((a) => !localEmails.has(a.email))
-    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, service: a.service }));
+    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service }));
   res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions, candidats, adOnly, adGroups: ldap.groupByService(adOnly), adEnabled: await ldap.configured() });
 });
 

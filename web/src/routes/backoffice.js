@@ -146,7 +146,7 @@ router.get('/sessions/:id', async (req, res) => {
   const localByEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
   const adOnly = adUsers
     .filter((a) => !localByEmail.has(a.email))
-    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, service: a.service, etablissement: a.etablissement, ad: true }));
+    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service, etablissement: a.etablissement, ad: true }));
   const adGroups = ldap.groupByService(adOnly);
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
   res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, adOnly, adGroups, adEnabled: await ldap.configured(), taux });

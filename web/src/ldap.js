@@ -75,7 +75,7 @@ async function listAdUsers() {
   if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
   const now = Date.now();
   if (cache.users.length && now - cache.at < CACHE_TTL_MS) return cache.users;
-  const attrs = ['mail', 'sn', 'givenName', 'department', 'company', 'title', 'telephoneNumber'];
+  const attrs = ['mail', 'sn', 'givenName', 'department', 'company', 'title', 'telephoneNumber', 'employeeID'];
   const client = new Client({
     url: cfg.url,
     timeout: 8000,
@@ -101,6 +101,7 @@ async function listAdUsers() {
         service: String(e.department || ''),          // attribut AD « Service »
         etablissement: String(e.company || ''),
         fonction: String(e.title || ''),
+        matricule: String(e.employeeID || ''),        // attribut AD « matricule »
       }))
       .filter((u) => u.email.includes('@'))
       .sort((a, b) => (a.nom + a.prenom).localeCompare(b.nom + b.prenom, 'fr'));
