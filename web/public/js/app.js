@@ -1,20 +1,51 @@
 'use strict';
-// Menu lateral repliable (etat memorise en localStorage)
+// Menu lateral : repliable en icones (desktop) / tiroir overlay (mobile)
 document.addEventListener('DOMContentLoaded', () => {
   const sidebar = document.getElementById('sidebar');
   const toggle = document.getElementById('sidebar-toggle');
   if (!sidebar || !toggle) return;
-  const apply = (collapsed) => document.body.classList.toggle('sidebar-collapsed', collapsed);
-  apply(localStorage.getItem('sidebar-collapsed') === '1');
-  toggle.addEventListener('click', () => {
-    const collapsed = !document.body.classList.contains('sidebar-collapsed');
-    apply(collapsed);
-    localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
+
+  const isMobile = () => window.innerWidth <= 768;
+  const applyDesktop = (collapsed) => document.body.classList.toggle('sidebar-collapsed', collapsed);
+  const applyMobile = (open) => document.body.classList.toggle('sidebar-open', open);
+
+  // état initial
+  if (isMobile()) applyMobile(false);
+  else applyDesktop(localStorage.getItem('sidebar-collapsed') === '1');
+
+  const onToggle = () => {
+    if (isMobile()) {
+      applyMobile(!document.body.classList.contains('sidebar-open'));
+    } else {
+      const collapsed = !document.body.classList.contains('sidebar-collapsed');
+      applyDesktop(collapsed);
+      localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
+    }
+  };
+  toggle.addEventListener('click', onToggle);
+  const toggleMobile = document.getElementById('sidebar-toggle-mobile');
+  if (toggleMobile) toggleMobile.addEventListener('click', () => applyMobile(true));
+  // un clic sur un lien du tiroir le referme (mobile)
+  document.querySelectorAll('.side-nav a').forEach((a) => a.addEventListener('click', () => { if (isMobile()) applyMobile(false); }));
+
+  // clic sur le fond assombri (mobile) pour fermer le tiroir
+  document.addEventListener('click', (ev) => {
+    if (isMobile() && document.body.classList.contains('sidebar-open') &&
+        !sidebar.contains(ev.target) && ev.target !== toggle && !toggle.contains(ev.target)) {
+      applyMobile(false);
+    }
   });
-  // lien actif dans le menu (style GLPI : pastille latérale)
+
+  window.addEventListener('resize', () => {
+    if (isMobile()) applyDesktop(false);
+    else applyMobile(false);
+  });
+
+  // lien actif dans le menu
   const path = location.pathname;
   document.querySelectorAll('.side-nav a').forEach((a) => {
-    if (a.getAttribute('href') && (path === a.getAttribute('href') || path.startsWith(a.getAttribute('href').replace(/\/$/, '') + '/'))) {
+    const href = a.getAttribute('href');
+    if (href && (path === href || path.startsWith(href.replace(/\/$/, '') + '/'))) {
       a.classList.add('active');
     }
   });
