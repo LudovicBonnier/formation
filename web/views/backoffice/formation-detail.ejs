@@ -68,9 +68,9 @@
     <label>Places max<input name="places_max" type="number" value="<%= f.nb_places_max || '' %>"></label>
   </div>
   <div class="form-row">
-    <label>Formateur
+    <label>Formateur (personnes uniquement)
       <select name="formateur_id"><option value="">—</option>
-        <% users.filter(u => u.role === 'formateur').forEach(u => { %><option value="<%= u.id %>"><%= u.prenom %> <%= u.nom %></option><% }) %>
+        <% users.filter(u => u.role === 'formateur').forEach(u => { %><option value="<%= u.id %>"><%= u.prenom %> <%= u.nom %><%= u.externe ? ' (externe — '+(u.etablissement||'société')+')' : '' %></option><% }) %>
       </select>
     </label>
     <label>Statut
@@ -79,6 +79,24 @@
   </div>
   <p><button class="btn btn-primary" type="submit">Ajouter la session</button></p>
 </form>
+
+<details style="margin-top:10px">
+  <summary>➕ Créer un formateur externe (non salarié ADAPEI)</summary>
+  <form class="card form" method="post" action="/bo/users" style="max-width:720px;margin-top:10px">
+    <input type="hidden" name="role" value="formateur">
+    <input type="hidden" name="externe" value="1">
+    <div class="form-row">
+      <label>Nom *<input name="nom" required></label>
+      <label>Prénom *<input name="prenom" required></label>
+    </div>
+    <div class="form-row">
+      <label>Email professionnel *<input name="email" type="email" required placeholder="prenom.nom@societe.fr"></label>
+      <label>Société / organisme <input name="etablissement" placeholder="ex. Cabinet X"></label>
+    </div>
+    <p class="muted">Un mot de passe aléatoire est généré (connexion SSO ou réinitialisation par le back-office). Le formateur apparaîtra aussitôt dans la liste ci-dessus.</p>
+    <p><button class="btn btn-primary" type="submit">Créer le formateur externe</button></p>
+  </form>
+</details>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('programme-form');

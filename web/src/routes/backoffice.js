@@ -62,7 +62,7 @@ router.get('/formations/:id', async (req, res) => {
     SELECT s.*, (SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite') AS inscrits,
            CASE WHEN s.places_max>0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
     FROM sessions s WHERE s.formation_id=? ORDER BY s.date_debut`, [f.id]);
-  const users = await db.all('SELECT id, nom, prenom, email, role FROM users WHERE actif=1 ORDER BY nom, prenom');
+  const users = await db.all('SELECT id, nom, prenom, email, role, externe, etablissement FROM users WHERE actif=1 ORDER BY nom, prenom');
   const programme = await db.get(`SELECT id, filename, mime, created_at, LENGTH(data) AS taille, texte
     FROM formation_programmes WHERE formation_id=? ORDER BY id DESC LIMIT 1`, [f.id]);
   res.render('backoffice/formation-detail', { titre: f.titre, f, sessions, users, programme });
@@ -216,8 +216,9 @@ router.get('/users/new', async (req, res) => {
 router.post('/users', async (req, res) => {
   const b = req.body;
   const pwd = b.password || crypto.randomBytes(8).toString('hex');
-  await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, pole, etablissement) VALUES (?,?,?,?,?,?,?,?,?)`,
-    [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement]);
+  await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, pole, etablissement, externe) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.externe ? 1 : 0]);
+  await require('../audit').log(req, 'user_creer', 'user', null, { email: b.email, role: b.role, externe: !!b.externe });
   res.redirect('/bo/users');
 });
 
@@ -231,11 +232,11 @@ router.get('/users/:id/edit', async (req, res) => {
 router.post('/users/:id', async (req, res) => {
   const b = req.body;
   if (b.password) {
-    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, password_hash=? WHERE id=?`,
-      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, hashPassword(b.password), req.params.id]);
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, externe=?, password_hash=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, b.externe ? 1 : 0, hashPassword(b.password), req.params.id]);
   } else {
-    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=? WHERE id=?`,
-      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, req.params.id]);
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, externe=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, b.externe ? 1 : 0, req.params.id]);
   }
   res.redirect('/bo/users');
 });
