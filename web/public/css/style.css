@@ -95,7 +95,10 @@ kbd { background: #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 12px
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px; }
 .sidebar .brand { color: #fec95c; text-decoration: none; font-weight: 700; font-size: 16px; white-space: nowrap; }
 .sidebar .brand em { font-weight: 400; opacity: .85; font-style: normal; font-size: 12px; }
-.sidebar-toggle { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 6px; cursor: pointer; font-size: 15px; padding: 4px 8px; }
+.sidebar-toggle { display: inline-flex; align-items: center; gap: 7px; background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 6px; cursor: pointer; font-size: 13px; padding: 5px 9px; white-space: nowrap; }
+.sidebar-toggle .tg-ic { font-size: 15px; line-height: 1; }
+body.sidebar-collapsed .sidebar-toggle .lbl { display: none; }
+body.sidebar-collapsed .sidebar-toggle { padding: 5px 8px; }
 .side-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; flex: 1; }
 .side-nav a { color: #cfd8e3; text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .side-nav a:hover { background: #2f3b4d; }

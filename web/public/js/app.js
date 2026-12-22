@@ -13,6 +13,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (isMobile()) applyMobile(false);
   else applyDesktop(localStorage.getItem('sidebar-collapsed') === '1');
 
+  // icône du bouton : « quand déplié (cliquer replie), » quand replié (cliquer déplie)
+  const tgIc = toggle.querySelector('.tg-ic');
+  const syncIcon = () => {
+    if (tgIc) tgIc.textContent = document.body.classList.contains('sidebar-collapsed') ? '»' : '«';
+  };
+  syncIcon();
+
   const onToggle = () => {
     if (isMobile()) {
       applyMobile(!document.body.classList.contains('sidebar-open'));
@@ -20,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const collapsed = !document.body.classList.contains('sidebar-collapsed');
       applyDesktop(collapsed);
       localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
+      syncIcon();
     }
   };
   toggle.addEventListener('click', onToggle);
