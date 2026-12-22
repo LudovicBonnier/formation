@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 72" xmlns:xlink="http://www.w3.org/1999/xlink">
   <!-- badge diplome -->
-  <rect x="2" y="6" width="60" height="60" rx="12" fill="#fec95c"/>
-  <path d="M32 19 L54 29.5 L32 40 L10 29.5 Z" fill="#232e3c"/>
-  <path d="M21 34 v10 c0 5 22 5 22 0 v-10 l-11 5.5 z" fill="#232e3c"/>
+  <rect x="2" y="6" width="60" height="60" rx="12" fill="#e5365e"/>
+  <path d="M32 19 L54 29.5 L32 40 L10 29.5 Z" fill="#ffffff"/>
+  <path d="M21 34 v10 c0 5 22 5 22 0 v-10 l-11 5.5 z" fill="#ffffff"/>
   <path d="M51 31 v13" stroke="#232e3c" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="51" cy="46.5" r="2.6" fill="#232e3c"/>
+  <circle cx="51" cy="46.5" r="2.6" fill="#ffffff"/>
   <!-- logo ADAPEI 42 -->
   <image xlink:href="adapei42-logo.svg" href="adapei42-logo.svg" x="72" y="8" height="40" width="80" preserveAspectRatio="xMidYMid meet"/>
-  <text x="72" y="64" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#fec95c" letter-spacing="4">FORMATION</text>
+  <text x="72" y="64" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#e5365e" letter-spacing="4">FORMATION</text>
 </svg>

@@ -1,6 +1,8 @@
 :root {
-  --blue: #1b5faa;
-  --blue-dark: #144a86;
+  --accent: #e5365e;
+  --accent-dark: #c22a4e;
+  --blue: #1e73be;
+  --blue-dark: #155a97;
   --green: #2e8b57;
   --bg: #f4f6fa;
   --card: #ffffff;
@@ -40,8 +42,8 @@ body {
   display: inline-block; border: 0; border-radius: 6px; cursor: pointer;
   padding: 9px 16px; font-size: 14px; text-decoration: none;
 }
-.btn-primary { background: var(--blue); color: #fff; }
-.btn-primary:hover { background: var(--blue-dark); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-dark); }
 .btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
 .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; }
 .alert-error { background: #fdecea; color: #b42318; border: 1px solid #f5c6c0; }
@@ -97,7 +99,7 @@ kbd { background: #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 12px
 .side-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; flex: 1; }
 .side-nav a { color: #cfd8e3; text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .side-nav a:hover { background: #2f3b4d; }
-.side-nav a.active { background: rgba(255,255,255,.16); box-shadow: inset 3px 0 0 #fec95c; color: #fff; font-weight: 600; }
+.side-nav a.active { background: rgba(255,255,255,.16); box-shadow: inset 3px 0 0 var(--accent); color: #fff; font-weight: 600; }
 .side-nav .ic { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; }
 .sidebar-foot { padding: 10px; border-top: 1px solid rgba(255,255,255,.2); }
 .sidebar-foot .whoami { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 6px; white-space: nowrap; }
@@ -147,7 +149,7 @@ body.sidebar-collapsed .sidebar-foot .logout { justify-content: center; padding:
 @media (max-width: 768px) {
   .mobile-topbar {
     display: flex; align-items: center; gap: 10px;
-    background: #232e3c; color: #fec95c; padding: 10px 12px;
+    background: #232e3c; color: var(--accent); padding: 10px 12px;
     position: sticky; top: 0; z-index: 500; font-weight: 700;
   }
 }
@@ -171,3 +173,6 @@ body.sidebar-collapsed .sidebar-foot .logout { justify-content: center; padding:
 .brand .logo-icon { display: none; height: 34px; width: 34px; }
 body.sidebar-collapsed .brand .logo-full { display: none; }
 body.sidebar-collapsed .brand .logo-icon { display: block; }
+
+a { color: var(--blue); }
+h1, h2 { color: #232323; }
