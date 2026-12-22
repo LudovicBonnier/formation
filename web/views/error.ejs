@@ -1,0 +1,8 @@
+<%- include('partials/head', { titre: 'Erreur' }) %>
+<%- include('partials/header') %>
+<div class="card">
+  <h1>Erreur <%= code %></h1>
+  <p><%= message %></p>
+  <p><a class="btn btn-primary" href="/">Retour à l'accueil</a></p>
+</div>
+<%- include('partials/footer') %>

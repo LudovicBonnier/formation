@@ -1,0 +1,50 @@
+'use strict';
+const path = require('path');
+const express = require('express');
+const session = require('express-session');
+const config = require('./config');
+const { loadUser } = require('./middleware/auth');
+
+function createApp() {
+  const app = express();
+
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, '..', 'views'));
+  app.disable('x-powered-by');
+
+  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json());
+  app.use(express.static(path.join(__dirname, '..', 'public')));
+
+  app.use(session({
+    secret: config.sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: config.baseUrl.startsWith('https://'),
+      sameSite: 'lax',
+      maxAge: 8 * 3600 * 1000,
+    },
+  }));
+
+  app.use(loadUser);
+
+  // Journalisation minimale des requetes
+  app.use((req, res, next) => {
+    if (req.path !== '/healthz') console.log(`[formation] ${req.method} ${req.path} - user=${res.locals.user ? res.locals.user.email : 'anon'}`);
+    next();
+  });
+
+  app.get('/healthz', (req, res) => res.json({ status: 'ok', app: 'formation', env: config.env }));
+
+  app.use('/', require('./routes/auth'));
+  app.use('/', require('./routes/index'));
+
+  // 404
+  app.use((req, res) => res.status(404).render('error', { code: 404, message: 'Page introuvable' }));
+
+  return app;
+}
+
+module.exports = { createApp };

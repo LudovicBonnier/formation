@@ -1,0 +1,88 @@
+-- ============================================================
+-- Schema SQLite (developpement local) - application formation
+-- Equivalent PostgreSQL pour S-ORDO : sql/001_schema_postgres.sql
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS users (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  email         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  nom           TEXT NOT NULL,
+  prenom        TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'salarie'
+                CHECK (role IN ('salarie','formateur','backoffice','admin')),
+  manager_id    INTEGER REFERENCES users(id),
+  plateforme    TEXT,
+  etablissement TEXT,
+  actif         INTEGER NOT NULL DEFAULT 1,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS formations (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  titre         TEXT NOT NULL,
+  description   TEXT,
+  thematique    TEXT,
+  organisme     TEXT,
+  lieu          TEXT,
+  duree_heures  REAL,
+  prix_ttc      REAL,
+  nb_places_max INTEGER,
+  numero_dpc    TEXT,
+  financement   TEXT,
+  statut        TEXT NOT NULL DEFAULT 'brouillon'
+                CHECK (statut IN ('brouillon','planifiee','ouverte','cloturee','annulee')),
+  created_by    INTEGER REFERENCES users(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  formation_id  INTEGER NOT NULL REFERENCES formations(id) ON DELETE CASCADE,
+  date_debut    TEXT,
+  date_fin      TEXT,
+  lieu          TEXT,
+  places_max    INTEGER,
+  formateur_id  INTEGER REFERENCES users(id),
+  statut        TEXT NOT NULL DEFAULT 'planifiee'
+                CHECK (statut IN ('planifiee','ouverte','complete','cloturee','annulee')),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS voeux (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  formation_id  INTEGER REFERENCES formations(id),
+  session_id    INTEGER REFERENCES sessions(id),
+  commentaire   TEXT,
+  statut        TEXT NOT NULL DEFAULT 'en_attente'
+                CHECK (statut IN ('en_attente','valide','refuse')),
+  traite_par     INTEGER REFERENCES users(id),
+  reponse       TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS inscriptions (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id    INTEGER NOT NULL REFERENCES sessions(id),
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  statut        TEXT NOT NULL DEFAULT 'inscrite'
+                CHECK (statut IN ('inscrite','annulee','desinscrite','presente','absente')),
+  inscrite_par  INTEGER REFERENCES users(id),
+  voeu_id       INTEGER REFERENCES voeux(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (session_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS emargements (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id    INTEGER NOT NULL REFERENCES sessions(id),
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  date          TEXT NOT NULL,
+  present       INTEGER NOT NULL DEFAULT 1,
+  signature     TEXT,               -- image PNG signee, encodee en data URL
+  saisi_par     INTEGER REFERENCES users(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (session_id, user_id, date)
+);

@@ -1,0 +1,91 @@
+-- ============================================================
+-- Schema MariaDB DEDIE pour l'application formation
+-- Cible : serveur S-ORDO, base `formation` (separee de la base
+-- `ordonnanceur` de l'app web existante).
+-- Application : mariadb formation < sql/001_schema_mariadb.sql
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS users (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  email         VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  nom           VARCHAR(100) NOT NULL,
+  prenom        VARCHAR(100) NOT NULL,
+  role          ENUM('salarie','formateur','backoffice','admin') NOT NULL DEFAULT 'salarie',
+  manager_id    INT NULL REFERENCES users(id),
+  plateforme    VARCHAR(100),
+  etablissement VARCHAR(100),
+  actif         TINYINT(1) NOT NULL DEFAULT 1,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS formations (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  titre         VARCHAR(500) NOT NULL,
+  description   TEXT,
+  thematique    VARCHAR(255),
+  organisme     VARCHAR(255),
+  lieu          VARCHAR(255),
+  duree_heures  DOUBLE,
+  prix_ttc      DOUBLE,
+  nb_places_max INT,
+  numero_dpc    VARCHAR(100),
+  financement   VARCHAR(100),
+  statut        ENUM('brouillon','planifiee','ouverte','cloturee','annulee') NOT NULL DEFAULT 'brouillon',
+  created_by    INT NULL REFERENCES users(id),
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  formation_id  INT NOT NULL REFERENCES formations(id) ON DELETE CASCADE,
+  date_debut    DATETIME,
+  date_fin      DATETIME,
+  lieu          VARCHAR(255),
+  places_max    INT,
+  formateur_id  INT NULL REFERENCES users(id),
+  statut        ENUM('planifiee','ouverte','complete','cloturee','annulee') NOT NULL DEFAULT 'planifiee',
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS voeux (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  user_id       INT NOT NULL REFERENCES users(id),
+  formation_id  INT NULL REFERENCES formations(id),
+  session_id    INT NULL REFERENCES sessions(id),
+  commentaire   TEXT,
+  statut        ENUM('en_attente','valide','refuse') NOT NULL DEFAULT 'en_attente',
+  traite_par    INT NULL REFERENCES users(id),
+  reponse       TEXT,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS inscriptions (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  session_id    INT NOT NULL REFERENCES sessions(id),
+  user_id       INT NOT NULL REFERENCES users(id),
+  statut        ENUM('inscrite','annulee','desinscrite','presente','absente') NOT NULL DEFAULT 'inscrite',
+  inscrite_par  INT NULL REFERENCES users(id),
+  voeu_id       INT NULL REFERENCES voeux(id),
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_inscription (session_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS emargements (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  session_id    INT NOT NULL REFERENCES sessions(id),
+  user_id       INT NOT NULL REFERENCES users(id),
+  date          DATE NOT NULL,
+  present       TINYINT(1) NOT NULL DEFAULT 1,
+  signature     LONGTEXT,               -- image PNG signee, encodee en data URL
+  saisi_par     INT NULL REFERENCES users(id),
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_emargement (session_id, user_id, date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX idx_sessions_formation  ON sessions(formation_id);
+CREATE INDEX idx_voeux_user          ON voeux(user_id);
+CREATE INDEX idx_voeux_statut        ON voeux(statut);
+CREATE INDEX idx_inscriptions_session ON inscriptions(session_id);
+CREATE INDEX idx_emargements_session ON emargements(session_id);

@@ -1,0 +1,10 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>👤 <%= titre %></h1>
+<p class="muted">Bienvenue <%= user.prenom %> <%= user.nom %> — <%= user.plateforme || '' %> <%= user.etablissement || '' %></p>
+<div class="grid">
+  <section class="card"><h2>📚 Catalogue des formations</h2><p class="muted">Fonctionnalité en cours de construction.</p></section>
+  <section class="card"><h2>💌 Mes vœux de formation</h2><p class="muted">Fonctionnalité en cours de construction.</p></section>
+  <section class="card"><h2>📅 Mes inscriptions</h2><p class="muted">Fonctionnalité en cours de construction.</p></section>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,19 @@
+[Unit]
+Description=Application web formation.adapei42.fr (gestion des formations)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/formation-app/web
+EnvironmentFile=/opt/formation-app/web/.env
+ExecStart=/usr/bin/node /opt/formation-app/web/server.js
+Restart=always
+RestartSec=5
+# Le TLS est termine par nginx ; l'app ecoute en HTTP sur 127.0.0.1
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

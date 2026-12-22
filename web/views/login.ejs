@@ -1,0 +1,12 @@
+<%- include('partials/head', { titre: 'Connexion' }) %>
+<div class="login-wrap">
+  <form class="card login-card" method="post" action="/login">
+    <h1>🎓 Formation ADAPEI 42</h1>
+    <p class="muted">Portail de gestion des formations — formation.adapei42.fr</p>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <label>Email<input type="email" name="email" required autofocus autocomplete="username"></label>
+    <label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn btn-primary" type="submit">Se connecter</button>
+  </form>
+</div>
+<%- include('partials/footer') %>
