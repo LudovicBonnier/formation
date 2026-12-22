@@ -1,0 +1,31 @@
+<%- include('../partials/head', { titre }) %>
+<div class="login-wrap"><div class="card login-card" style="width:640px;max-width:100%">
+  <h1>🔒 Politique de confidentialité (RGPD)</h1>
+  <p class="muted">Dernière mise à jour : [À COMPLÉTER — date]</p>
+
+  <h2>Responsable du traitement</h2>
+  <p>[À COMPLÉTER — dénomination sociale], SIRET [À COMPLÉTER], contact DPO : [À COMPLÉTER — email].</p>
+
+  <h2>Données collectées et finalités</h2>
+  <table class="table">
+    <thead><tr><th>Donnée</th><th>Finalité</th><th>Base légale</th><th>Durée de conservation</th></tr></thead>
+    <tbody>
+      <tr><td>Nom, prénom, email, établissement, plateforme</td><td>Gestion des comptes, convocations, statistiques Qualiopi</td><td>Exécution de la relation de travail / intérêt légitime</td><td>[À COMPLÉTER]</td></tr>
+      <tr><td>Groupes AD (via SSO auth.adapei42.fr)</td><td>Attribution des habilitations (rôles)</td><td>Intérêt légitime</td><td>Durée du compte</td></tr>
+      <tr><td>Vœux de formation, commentaires</td><td>Organisation des formations, validation manager</td><td>Intérêt légitime</td><td>[À COMPLÉTER]</td></tr>
+      <tr><td>Émargements (présence, signature électronique), scans papier</td><td>Preuve de présence — obligation Qualiopi/financeurs</td><td>Obligation légale</td><td>[À COMPLÉTER — ex. 3 ans CPF / 10 ans comptable]</td></tr>
+      <tr><td>Cookie de session</td><td>Maintien de la connexion (aucun traceur, aucun cookie tiers)</td><td>Exécution du service</td><td>Durée de la session</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Vos droits</h2>
+  <p>Accès, rectification, effacement, limitation, opposition, portabilité : contacter le DPO à [À COMPLÉTER — email]. Droit de réclamation auprès de la CNIL : <a href="https://www.cnil.fr">www.cnil.fr</a>.</p>
+
+  <h2>Sous-traitants et sécurité</h2>
+  <p>Authentification SSO déléguée à LemonLDAP::NG (auth.adapei42.fr) ; hébergement interne (S-ORDO). Connexions chiffrées HTTPS, mots de passe stockés chiffrés (scrypt), sessions persistées côté serveur, journalisation des accès administrateur.</p>
+
+  <p class="muted">Retour : <a href="/">page de connexion</a></p>
+</div></div>
+<script src="/js/app.js?v=<%= appVersion %>"></script>
+</body>
+</html>

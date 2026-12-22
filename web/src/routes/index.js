@@ -22,4 +22,7 @@ router.use('/bo', require('./backoffice'));
 // Portail formateur : feuille d'emargement electronique
 router.use('/portail/formateur', require('./formateur'));
 
+// Pages legales publiques (sans connexion)
+router.use('/legal', require('./legal'));
+
 module.exports = router;

@@ -3,7 +3,6 @@
   <div class="card login-card">
     <img src="/img/logo-adapei.png?v=<%= appVersion %>" alt="ADAPEI 42" style="width:230px;margin-bottom:6px">
     <h1>Portail de gestion des formations</h1>
-    <p class="muted">Portail de gestion des formations — formation.adapei42.fr</p>
     <% if (typeof oidcEnabled !== 'undefined' && oidcEnabled) { %>
       <a class="btn btn-primary" href="/auth/oidc" style="text-align:center">🔐 Accès Salariés ADAPEI42</a>
       <% if (!oidcOnly) { %><hr><p class="muted" style="text-align:center">— Autre accès —</p><% } %>
@@ -18,7 +17,12 @@
     <% } %>
   </div>
 </div>
-<footer class="footer"><span>formation.adapei42.fr — organisme certifié Qualiopi — hébergé sur S-ORDO</span></footer>
+<footer class="footer"><span>
+  <a href="/legal/mentions-legales">Mentions légales</a> ·
+  <a href="/legal/confidentialite">Politique de confidentialité</a> ·
+  <a href="/legal/cgu">Conditions d'utilisation</a> ·
+  <a href="/legal/accessibilite">Accessibilité</a>
+</span></footer>
 <script src="/js/app.js"></script>
 </body>
 </html>
