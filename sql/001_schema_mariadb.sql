@@ -120,3 +120,16 @@ CREATE TABLE IF NOT EXISTS session_scans (
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_session_scans_session ON session_scans(session_id);
+
+-- Programmes de formation (PDF deposé par le back-office, texte extrait automatiquement)
+CREATE TABLE IF NOT EXISTS formation_programmes (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  formation_id  INT NOT NULL REFERENCES formations(id),
+  filename      VARCHAR(255) NOT NULL,
+  mime          VARCHAR(100) NOT NULL DEFAULT 'application/pdf',
+  data          LONGBLOB NOT NULL,
+  texte         LONGTEXT,
+  uploaded_by   INT NULL REFERENCES users(id),
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE INDEX idx_formation_programmes_f ON formation_programmes(formation_id);

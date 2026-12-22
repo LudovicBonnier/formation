@@ -38,7 +38,19 @@ router.get('/formations/:id', async (req, res) => {
       EXISTS(SELECT 1 FROM voeux v WHERE v.session_id=s.id AND v.user_id=? AND v.statut='en_attente') AS deja_voeu,
       EXISTS(SELECT 1 FROM inscriptions i WHERE i.session_id=s.id AND i.user_id=? AND i.statut='inscrite') AS deja_inscrit
     FROM sessions s WHERE s.formation_id=? AND s.statut IN ('planifiee','ouverte') ORDER BY s.date_debut`, [req.user.id, req.user.id, f.id]);
-  res.render('salarie/formation-detail', { titre: f.titre, f, sessions });
+  const programme = await db.get(`SELECT id, filename, texte FROM formation_programmes WHERE formation_id=? ORDER BY id DESC LIMIT 1`, [f.id]);
+  res.render('salarie/formation-detail', { titre: f.titre, f, sessions, programme });
+});
+
+// ---------- Télécharger le programme PDF d'une formation ----------
+router.get('/formations/:id/programme', async (req, res) => {
+  const f = await db.get('SELECT id FROM formations WHERE id=?', [req.params.id]);
+  if (!f) return res.status(404).render('error', { code: 404, message: 'Formation introuvable' });
+  const p = await db.get('SELECT filename, mime, data FROM formation_programmes WHERE formation_id=? ORDER BY id DESC LIMIT 1', [f.id]);
+  if (!p) return res.status(404).render('error', { code: 404, message: 'Aucun programme disponible' });
+  res.setHeader('Content-Type', p.mime || 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${p.filename}"`);
+  res.send(p.data);
 });
 
 // ---------- Vœux ----------

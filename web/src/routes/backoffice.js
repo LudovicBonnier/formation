@@ -62,7 +62,50 @@ router.get('/formations/:id', async (req, res) => {
            CASE WHEN s.places_max>0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
     FROM sessions s WHERE s.formation_id=? ORDER BY s.date_debut`, [f.id]);
   const users = await db.all('SELECT id, nom, prenom, email, role FROM users WHERE actif=1 ORDER BY nom, prenom');
-  res.render('backoffice/formation-detail', { titre: f.titre, f, sessions, users });
+  const programme = await db.get(`SELECT id, filename, mime, created_at, LENGTH(data) AS taille, texte
+    FROM formation_programmes WHERE formation_id=? ORDER BY id DESC LIMIT 1`, [f.id]);
+  res.render('backoffice/formation-detail', { titre: f.titre, f, sessions, users, programme });
+});
+
+// ---------- Programme de formation (PDF + texte extrait) ----------
+async function extractPdfText(buf) {
+  const { PDFParse } = require('pdf-parse');
+  const parser = new PDFParse({ data: buf });
+  try {
+    const result = await parser.getText();
+    return (result.text || '').replace(/\s+--\s*\d+ of \d+\s*--/g, '\n').trim();
+  } finally {
+    await parser.destroy();
+  }
+}
+
+router.post('/formations/:id/programme',
+  express.raw({ type: () => true, limit: '30mb' }),
+  async (req, res) => {
+    const f = await db.get('SELECT id FROM formations WHERE id=?', [req.params.id]);
+    if (!f) return res.status(404).json({ error: 'Formation introuvable' });
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).json({ error: 'Fichier vide' });
+    if (req.body.slice(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ error: 'Le fichier doit être un PDF' });
+    const filename = String(req.headers['x-filename'] || 'programme.pdf').slice(0, 255);
+    let texte = null, erreur = null;
+    try { texte = await extractPdfText(req.body); } catch (e) { erreur = e.message; }
+    await db.run('DELETE FROM formation_programmes WHERE formation_id=?', [f.id]); // 1 programme actif par formation
+    await db.run(`INSERT INTO formation_programmes (formation_id, filename, mime, data, texte, uploaded_by) VALUES (?,?,?,?,?,?)`,
+      [f.id, filename, 'application/pdf', req.body, texte, req.user.id]);
+    res.json({ ok: true, filename, taille: req.body.length, caracteres: texte ? texte.length : 0, extraction_erreur: erreur });
+  });
+
+router.get('/formations/:id/programme', async (req, res) => {
+  const p = await db.get('SELECT filename, mime, data FROM formation_programmes WHERE formation_id=? ORDER BY id DESC LIMIT 1', [req.params.id]);
+  if (!p) return res.status(404).render('error', { code: 404, message: 'Aucun programme déposé' });
+  res.setHeader('Content-Type', p.mime || 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${p.filename}"`);
+  res.send(p.data);
+});
+
+router.post('/formations/:id/programme/delete', async (req, res) => {
+  await db.run('DELETE FROM formation_programmes WHERE formation_id=?', [req.params.id]);
+  res.redirect('/bo/formations/' + req.params.id);
 });
 
 router.get('/formations/:id/edit', async (req, res) => {

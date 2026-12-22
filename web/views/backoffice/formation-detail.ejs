@@ -9,6 +9,30 @@
 </p>
 <% if (f.description) { %><p><%= f.description %></p><% } %>
 
+<div class="card" style="margin:14px 0">
+  <h2 style="margin-top:0">📄 Programme de formation</h2>
+  <% if (programme) { %>
+    <p>📎 <strong><%= programme.filename %></strong> (<%= (programme.taille/1024).toFixed(0) %> Ko)
+       · déposé le <%= fmtDate(programme.created_at) %>
+       · <a href="/bo/formations/<%= f.id %>/programme">⬇️ télécharger le PDF</a>
+       · <form method="post" action="/bo/formations/<%= f.id %>/programme/delete" class="inline-form" onsubmit="return confirm('Supprimer le programme ?')"><button class="btn btn-small btn-danger">✕ supprimer</button></form>
+    </p>
+    <% if (programme.texte) { %>
+    <details>
+      <summary>📝 Texte extrait du PDF (<%= programme.texte.length %> caractères) — notions, objectifs, contenu</summary>
+      <pre style="white-space:pre-wrap;max-height:420px;overflow:auto;background:#f6f8fa;padding:10px;border-radius:6px"><%= programme.texte %></pre>
+    </details>
+    <% } else { %><p class="muted">⚠️ Aucun texte n'a pu être extrait de ce PDF (PDF scanné/image ?).</p><% } %>
+  <% } else { %>
+    <p class="muted">Aucun programme déposé pour cette formation.</p>
+  <% } %>
+  <form id="programme-form" class="inline-form" style="flex-wrap:wrap">
+    <label>Nouveau programme (PDF, 30 Mo max) : <input type="file" id="programme-file" accept="application/pdf,.pdf" required></label>
+    <button class="btn btn-primary" type="submit">📎 Déposer le programme</button>
+    <span id="programme-status" class="muted"></span>
+  </form>
+</div>
+
 <h2>🗓️ Sessions (<%= sessions.length %>)</h2>
 <table class="table">
   <thead><tr><th>Début</th><th>Fin</th><th>Lieu</th><th>Places</th><th>Inscrits</th><th>Remplissage</th><th>Statut</th><th></th></tr></thead>
@@ -55,4 +79,31 @@
   </div>
   <p><button class="btn btn-primary" type="submit">Ajouter la session</button></p>
 </form>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('programme-form');
+  if (!form) return;
+  const status = document.getElementById('programme-status');
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const file = document.getElementById('programme-file').files[0];
+    if (!file) return;
+    status.textContent = 'envoi et extraction du texte…';
+    try {
+      const r = await fetch('/bo/formations/<%= f.id %>/programme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/pdf', 'X-Filename': encodeURIComponent(file.name) },
+        body: file,
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        status.textContent = `✅ programme déposé — ${j.caracteres} caractères extraits du PDF.`;
+        setTimeout(() => location.reload(), 800);
+      } else {
+        status.textContent = `❌ ${j.error || 'erreur lors du dépôt'}`;
+      }
+    } catch (e) { status.textContent = '❌ erreur réseau'; }
+  });
+});
+</script>
 <%- include('../partials/footer') %>

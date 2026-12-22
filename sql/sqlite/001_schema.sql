@@ -117,3 +117,16 @@ CREATE TABLE IF NOT EXISTS session_scans (
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_session_scans_session ON session_scans(session_id);
+
+-- Programmes de formation (PDF deposé par le back-office, texte extrait automatiquement)
+CREATE TABLE IF NOT EXISTS formation_programmes (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  formation_id  INTEGER NOT NULL REFERENCES formations(id),
+  filename      TEXT NOT NULL,
+  mime          TEXT NOT NULL DEFAULT 'application/pdf',
+  data          BLOB NOT NULL,
+  texte         TEXT,
+  uploaded_by   INTEGER REFERENCES users(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_formation_programmes_f ON formation_programmes(formation_id);

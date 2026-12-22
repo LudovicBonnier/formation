@@ -4,6 +4,19 @@
 <p class="muted"><%= f.organisme || '' %> · <%= f.lieu || '' %> · <%= f.duree_heures ? f.duree_heures + ' h' : '' %> · <%= f.prix_ttc ? f.prix_ttc.toFixed(2) + ' € TTC' : '' %></p>
 <% if (f.description) { %><p><%= f.description %></p><% } %>
 
+<% if (programme) { %>
+<div class="card" style="margin:14px 0">
+  <h2 style="margin-top:0">📄 Programme de formation</h2>
+  <p>📎 <strong><%= programme.filename %></strong> · <a href="/portail/salarie/formations/<%= f.id %>/programme">⬇️ télécharger le PDF</a></p>
+  <% if (programme.texte) { %>
+  <details>
+    <summary>📝 Voir le contenu du programme (texte extrait : objectifs, notions, déroulé)</summary>
+    <pre style="white-space:pre-wrap;max-height:420px;overflow:auto;background:#f6f8fa;padding:10px;border-radius:6px"><%= programme.texte %></pre>
+  </details>
+  <% } %>
+</div>
+<% } %>
+
 <h2>🗓️ Sessions ouvertes</h2>
 <% if (sessions.length === 0) { %>
   <p class="muted">Aucune session ouverte pour le moment.</p>
