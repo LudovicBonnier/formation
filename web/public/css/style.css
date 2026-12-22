@@ -161,3 +161,6 @@ body.sidebar-collapsed .sidebar-foot .logout { justify-content: center; padding:
 .group-item input { margin: 0; }
 .group-count { font-size: 12px; margin: 4px 2px 0; }
 .group-filter { padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+
+/* case + nom du groupe côte à côte (spécificité > .form label) */
+.form label.group-item, label.group-item { flex-direction: row !important; align-items: center; gap: 8px; justify-content: flex-start; text-align: left; font-weight: 400; }
