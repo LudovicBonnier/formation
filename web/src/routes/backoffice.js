@@ -140,8 +140,15 @@ router.get('/sessions/:id', async (req, res) => {
   const inscrits = await db.all(`SELECT i.id AS inscription_id, i.statut, i.created_at, u.id AS user_id, u.nom, u.prenom, u.email, u.plateforme, u.etablissement
     FROM inscriptions i JOIN users u ON u.id=i.user_id WHERE i.session_id=? ORDER BY u.nom, u.prenom`, [s.id]);
   const users = await db.all(`SELECT id, nom, prenom, email FROM users WHERE actif=1 AND id NOT IN (SELECT user_id FROM inscriptions WHERE session_id=? AND statut='inscrite') ORDER BY nom, prenom`, [s.id]);
+  // Liste des salariés issus de l'annuaire AD (fusionnée avec les comptes locaux)
+  const ldap = require('../ldap');
+  const adUsers = await ldap.listAdUsers();
+  const localByEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
+  const adOnly = adUsers
+    .filter((a) => !localByEmail.has(a.email))
+    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, etablissement: a.etablissement, ad: true }));
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
-  res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, taux });
+  res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, adOnly, adEnabled: ldap.configured(), taux });
 });
 
 router.post('/sessions/:id/statut', async (req, res) => {
@@ -157,8 +164,27 @@ router.post('/sessions/:id/delete', async (req, res) => {
 
 router.post('/sessions/:id/inscrire', async (req, res) => {
   try {
-    await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, req.body.user_id, req.user.id]);
-    require('../mail').notifyInscription(req.params.id, req.body.user_id).catch(() => {});
+    let userId = req.body.user_id ? parseInt(req.body.user_id, 10) : null;
+    // Inscription directe depuis l'annuaire AD (email sans compte local) :
+    // on crée le compte salarié à la volée, il sera complété au premier SSO.
+    if (!userId && req.body.email) {
+      const email = String(req.body.email).trim().toLowerCase();
+      const existing = await db.get('SELECT id FROM users WHERE email=?', [email]);
+      if (existing) {
+        userId = existing.id;
+      } else {
+        const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
+        const hash = hashPassword(crypto.randomBytes(24).toString('hex')); // mot de passe aléatoire, SSO requis
+        const r = await db.run(
+          `INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?,?, 'salarie', 1, ?)`,
+          [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', ad.etablissement || null]);
+        userId = r.lastID;
+      }
+    }
+    if (userId) {
+      await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, userId, req.user.id]);
+      require('../mail').notifyInscription(req.params.id, userId).catch(() => {});
+    }
   } catch (e) { /* doublon ignore */ }
   res.redirect('/bo/sessions/' + req.params.id);
 });

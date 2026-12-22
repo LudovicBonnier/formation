@@ -42,11 +42,49 @@
 </table>
 
 <h2>+ Inscrire un salarié</h2>
-<form method="post" action="/bo/sessions/<%= s.id %>/inscrire" class="card form inline-form">
-  <select name="user_id" required>
+<form method="post" action="/bo/sessions/<%= s.id %>/inscrire" class="card form inline-form" style="flex-wrap:wrap">
+  <input type="search" id="user-filter" placeholder="🔍 Filtrer (nom, prénom, email, établissement…)" autocomplete="off" style="min-width:260px">
+  <select name="user_id" id="user-select" required style="max-width:420px">
     <option value="">— choisir un salarié —</option>
-    <% users.forEach(u => { %><option value="<%= u.id %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
+    <optgroup label="Comptes du portail" id="og-local">
+      <% users.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email).toLowerCase() %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
+    </optgroup>
+    <% if (locals.adOnly && adOnly.length) { %>
+    <optgroup label="Annuaire AD (<%= adOnly.length %>)" id="og-ad">
+      <% adOnly.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.etablissement||'')).toLowerCase() %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
+    </optgroup>
+    <% } %>
   </select>
+  <input type="hidden" name="email" id="user-email">
   <button class="btn btn-primary" type="submit">Inscrire</button>
+  <% if (!locals.adEnabled) { %><span class="muted">annuaire AD non configuré (voir LDAP_* dans .env) — comptes locaux uniquement</span><% } %>
 </form>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const filter = document.getElementById('user-filter');
+  const select = document.getElementById('user-select');
+  const hiddenEmail = document.getElementById('user-email');
+  if (!filter || !select) return;
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    let visible = 0;
+    select.querySelectorAll('option[data-search]').forEach((o) => {
+      const show = !q || o.dataset.search.includes(q);
+      o.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    select.querySelectorAll('optgroup').forEach((g) => {
+      const any = Array.from(g.querySelectorAll('option[data-search]')).some((o) => o.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+    filter.placeholder = '🔍 Filtrer… (' + visible + ' salarié(s))';
+  });
+  select.addEventListener('change', () => {
+    const opt = select.selectedOptions[0];
+    hiddenEmail.value = opt && opt.dataset.email ? opt.dataset.email : '';
+    if (opt && opt.dataset.email) select.removeAttribute('required'); // inscription via email AD
+    else select.setAttribute('required', '');
+  });
+});
+</script>
 <%- include('../partials/footer') %>
