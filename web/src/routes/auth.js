@@ -20,16 +20,23 @@ router.get('/login', (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
+  const audit = require('../audit');
   const { email, password } = req.body;
-  const u = await db.get('SELECT * FROM users WHERE email = ? AND actif = 1', [String(email || '').trim().toLowerCase()]);
+  const mail = String(email || '').trim().toLowerCase();
+  const u = await db.get('SELECT * FROM users WHERE email = ? AND actif = 1', [mail]);
   if (!u || !verifyPassword(String(password || ''), u.password_hash)) {
+    await audit.log(req, 'login_echec', 'session', null, { email: mail });
     return res.status(401).render('login', { error: 'Identifiants invalides.' });
   }
   req.session.userId = u.id;
+  req.user = u;
+  await audit.log(req, 'login', 'session', u.id, { email: mail, role: u.role, via: 'local' });
   res.redirect('/');
 });
 
-router.get('/logout', (req, res) => {
+router.get('/logout', async (req, res) => {
+  const audit = require('../audit');
+  if (req.user) await audit.log(req, 'logout', 'session', req.user.id, { email: req.user.email });
   req.session.destroy(() => res.redirect('/login'));
 });
 

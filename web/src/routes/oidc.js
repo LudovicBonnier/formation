@@ -169,6 +169,8 @@ router.get('/auth/callback', async (req, res, next) => {
     if (!user.actif) return res.status(403).render('error', { code: 403, message: 'Ce compte est desactive. Contactez le back-office.' });
 
     req.session.userId = user.id;
+    req.user = user;
+    await require('../audit').log(req, 'login', 'session', user.id, { email, role: user.role, via: 'sso' });
     res.redirect('/');
   } catch (e) { next(e); }
 });

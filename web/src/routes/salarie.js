@@ -58,6 +58,7 @@ router.post('/voeux', async (req, res) => {
   const { formation_id, session_id, commentaire } = req.body;
   const r = await db.run(`INSERT INTO voeux (user_id, formation_id, session_id, commentaire, statut) VALUES (?,?,?,?, 'en_attente')`,
     [req.user.id, formation_id || null, session_id || null, commentaire || null]);
+  await require('../audit').log(req, 'voeu_creer', 'voeu', r.lastID, { formation_id, session_id });
   require('../mail').notifyNouveauVoeu(r.lastID).catch(() => {});
   res.redirect('/portail/salarie/voeux');
 });
@@ -71,6 +72,7 @@ router.get('/voeux', async (req, res) => {
 
 router.post('/voeux/:id/annuler', async (req, res) => {
   await db.run(`DELETE FROM voeux WHERE id=? AND user_id=? AND statut='en_attente'`, [req.params.id, req.user.id]);
+  await require('../audit').log(req, 'voeu_annuler', 'voeu', req.params.id, {});
   res.redirect('/portail/salarie/voeux');
 });
 

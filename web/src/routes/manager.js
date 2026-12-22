@@ -112,6 +112,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
   for (const uid of cibles.map((c) => c.id)) {
     try {
       await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, uid, req.user.id]);
+      await require('../audit').log(req, 'inscription_ajouter', 'inscription', req.params.id, { user_id: uid, session_id: req.params.id });
       require('../mail').notifyInscription(req.params.id, uid).catch(() => {});
     } catch (e) { /* doublon ignoré */ }
   }
@@ -141,6 +142,7 @@ router.post('/inscriptions/:id/annuler', async (req, res) => {
     return res.status(403).render('error', { code: 403, message: 'Inscription hors de votre équipe.' });
   }
   await db.run(`UPDATE inscriptions SET statut='annulee' WHERE id=?`, [req.params.id]);
+  await require('../audit').log(req, 'inscription_annuler', 'inscription', req.params.id, { session_id: i.session_id });
   res.redirect('/portail/manager/sessions/' + i.session_id);
 });
 

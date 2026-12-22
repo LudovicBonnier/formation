@@ -140,3 +140,19 @@ CREATE TABLE IF NOT EXISTS impersonations (
   started_at  TEXT NOT NULL DEFAULT (datetime('now')),
   ended_at    TEXT
 );
+
+-- Journal de tracabilité (connexions, créations, inscriptions, annulations...)
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts         TEXT NOT NULL DEFAULT (datetime('now')),
+  user_id    INTEGER REFERENCES users(id),
+  user_email TEXT,
+  action     TEXT NOT NULL,
+  entity     TEXT,
+  entity_id  TEXT,
+  detail     TEXT,
+  ip         TEXT,
+  user_agent TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_logs(ts);
+CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs(action);

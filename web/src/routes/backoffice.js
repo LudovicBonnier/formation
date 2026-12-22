@@ -51,6 +51,7 @@ router.post('/formations', async (req, res) => {
   await db.run(`INSERT INTO formations (titre, description, thematique, organisme, lieu, duree_heures, prix_ttc, nb_places_max, numero_dpc, financement, statut, created_by)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     [b.titre, b.description, b.thematique, b.organisme, b.lieu, b.duree_heures || null, b.prix_ttc || null, b.nb_places_max || null, b.numero_dpc, b.financement, b.statut || 'brouillon', req.user.id]);
+  await require('../audit').log(req, 'formation_creer', 'formation', null, { titre: b.titre });
   res.redirect('/bo/formations');
 });
 
@@ -118,11 +119,14 @@ router.post('/formations/:id', async (req, res) => {
   const b = req.body;
   await db.run(`UPDATE formations SET titre=?, description=?, thematique=?, organisme=?, lieu=?, duree_heures=?, prix_ttc=?, nb_places_max=?, numero_dpc=?, financement=?, statut=? WHERE id=?`,
     [b.titre, b.description, b.thematique, b.organisme, b.lieu, b.duree_heures || null, b.prix_ttc || null, b.nb_places_max || null, b.numero_dpc, b.financement, b.statut, req.params.id]);
+  await require('../audit').log(req, 'formation_modifier', 'formation', req.params.id, { titre: b.titre });
   res.redirect('/bo/formations/' + req.params.id);
 });
 
 router.post('/formations/:id/delete', async (req, res) => {
+  const f = await db.get('SELECT titre FROM formations WHERE id=?', [req.params.id]);
   await db.run('DELETE FROM formations WHERE id = ?', [req.params.id]);
+  await require('../audit').log(req, 'formation_supprimer', 'formation', req.params.id, { titre: f && f.titre });
   res.redirect('/bo/formations');
 });
 
@@ -184,6 +188,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
     }
     if (userId) {
       await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, userId, req.user.id]);
+      await require('../audit').log(req, 'inscription_ajouter', 'inscription', req.params.id, { user_id: userId, session_id: req.params.id });
       require('../mail').notifyInscription(req.params.id, userId).catch(() => {});
     }
   } catch (e) { /* doublon ignore */ }
@@ -191,8 +196,9 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
 });
 
 router.post('/inscriptions/:id/supprimer', async (req, res) => {
-  const i = await db.get('SELECT session_id FROM inscriptions WHERE id=?', [req.params.id]);
+  const i = await db.get('SELECT session_id, user_id FROM inscriptions WHERE id=?', [req.params.id]);
   await db.run(`UPDATE inscriptions SET statut='desinscrite' WHERE id=?`, [req.params.id]);
+  await require('../audit').log(req, 'inscription_supprimer', 'inscription', req.params.id, { session_id: i && i.session_id, user_id: i && i.user_id });
   res.redirect('/bo/sessions/' + (i ? i.session_id : ''));
 });
 
@@ -337,6 +343,30 @@ router.post('/parametres/impersonate', async (req, res) => {
   req.session.impersonationId = r.lastID;
   console.log(`[impersonate] ${req.user.email} prend l'identité de ${email}`);
   res.redirect('/');
+});
+
+// ---------- Traçabilité (journal d'audit) ----------
+router.get('/tracabilite', requireAdmin, async (req, res) => {
+  const q = req.query;
+  const where = [];
+  const params = [];
+  if (q.action) { where.push('action = ?'); params.push(q.action); }
+  if (q.entity) { where.push('entity = ?'); params.push(q.entity); }
+  if (q.user) { where.push('user_email LIKE ?'); params.push('%' + q.user + '%'); }
+  if (q.du) { where.push('ts >= ?'); params.push(q.du + ' 00:00:00'); }
+  if (q.au) { where.push('ts <= ?'); params.push(q.au + ' 23:59:59'); }
+  const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  const page = Math.max(1, parseInt(q.page || '1', 10));
+  const limit = 50;
+  const offset = (page - 1) * limit;
+  const total = (await db.get(`SELECT COUNT(*) AS n FROM audit_logs ${w}`, params)).n;
+  const logs = await db.all(`SELECT * FROM audit_logs ${w} ORDER BY id DESC LIMIT ? OFFSET ?`, [...params, limit, offset]);
+  const actions = (await db.all('SELECT DISTINCT action FROM audit_logs ORDER BY action')).map((r) => r.action);
+  res.render('backoffice/tracabilite', {
+    titre: 'Tracabilité', logs, actions,
+    total, page, pages: Math.max(1, Math.ceil(total / limit)),
+    f: { action: q.action || '', entity: q.entity || '', user: q.user || '', du: q.du || '', au: q.au || '' },
+  });
 });
 
 // Test de la connexion LDAP (annuaire AD) avec la config enregistrée

@@ -143,3 +143,19 @@ CREATE TABLE IF NOT EXISTS impersonations (
   started_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ended_at    TIMESTAMP NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Journal de tracabilité (connexions, créations, inscriptions, annulations...)
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  ts         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  user_id    INT NULL REFERENCES users(id),
+  user_email VARCHAR(255),
+  action     VARCHAR(100) NOT NULL,
+  entity     VARCHAR(50),
+  entity_id  VARCHAR(50),
+  detail     TEXT,
+  ip         VARCHAR(45),
+  user_agent VARCHAR(255)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE INDEX idx_audit_ts ON audit_logs(ts);
+CREATE INDEX idx_audit_action ON audit_logs(action);

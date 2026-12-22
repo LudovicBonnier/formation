@@ -1,0 +1,43 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🧾 Tracabilité</h1>
+<p class="muted"><%= total %> événement(s) journalisé(s) — connexions (local + SSO), créations/modifications/suppressions de formations, inscriptions, annulations, vœux, prises d'identité.</p>
+
+<form method="get" class="card form inline-form" style="flex-wrap:wrap;margin-bottom:14px">
+  <label>Action
+    <select name="action"><option value="">— toutes —</option>
+      <% actions.forEach(a => { %><option value="<%= a %>" <%= f.action === a ? 'selected' : '' %>><%= a %></option><% }) %>
+    </select>
+  </label>
+  <label>Utilisateur (email)<input name="user" value="<%= f.user %>" placeholder="ex. bonnier"></label>
+  <label>Du<input type="date" name="du" value="<%= f.du %>"></label>
+  <label>Au<input type="date" name="au" value="<%= f.au %>"></label>
+  <button class="btn" type="submit">🔍 Filtrer</button>
+  <a class="btn" href="/bo/tracabilite">✖ Réinitialiser</a>
+</form>
+
+<table class="table">
+  <thead><tr><th>Date/heure</th><th>Utilisateur</th><th>Action</th><th>Entité</th><th>Détail</th><th>IP</th></tr></thead>
+  <tbody>
+  <% logs.forEach(l => { %>
+    <tr>
+      <td style="white-space:nowrap"><%= l.ts %></td>
+      <td><%= l.user_email || '—' %></td>
+      <td><span class="badge badge-<%= l.action.startsWith('login') ? 'ouverte' : (l.action.includes('supp') || l.action.includes('annul') ? 'annulee' : 'inscrite') %>"><%= l.action %></span></td>
+      <td><%= l.entity || '' %> <%= l.entity_id ? '#'+l.entity_id : '' %></td>
+      <td><small><%= l.detail %></small></td>
+      <td><small><%= l.ip %></small></td>
+    </tr>
+  <% }) %>
+  <% if (!logs.length) { %><tr><td colspan="6" class="muted">Aucun événement.</td></tr><% } %>
+  </tbody>
+</table>
+
+<% if (pages > 1) { %>
+<p class="inline-form" style="gap:6px">
+  <% for (let p = 1; p <= pages && p <= 50; p++) { %>
+    <a class="btn btn-small <%= p === page ? 'btn-primary' : '' %>" href="?page=<%= p %>&action=<%= f.action %>&user=<%= f.user %>&du=<%= f.du %>&au=<%= f.au %>"><%= p %></a>
+  <% } %>
+</p>
+<% } %>
+<%- include('../partials/footer') %>
