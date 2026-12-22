@@ -1,0 +1,34 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>💌 Vœux de formation</h1>
+<p class="inline-form">
+  <a class="btn <%= filtre === '' ? 'btn-primary' : '' %>" href="/bo/voeux">Tous</a>
+  <a class="btn <%= filtre === 'en_attente' ? 'btn-primary' : '' %>" href="/bo/voeux?statut=en_attente">En attente</a>
+  <a class="btn <%= filtre === 'valide' ? 'btn-primary' : '' %>" href="/bo/voeux?statut=valide">Validés</a>
+  <a class="btn <%= filtre === 'refuse' ? 'btn-primary' : '' %>" href="/bo/voeux?statut=refuse">Refusés</a>
+</p>
+<table class="table">
+  <thead><tr><th>Salarié</th><th>Formation</th><th>Commentaire</th><th>Statut</th><th>Réponse</th><th>Traité par</th><th></th></tr></thead>
+  <tbody>
+  <% voeux.forEach(v => { %>
+    <tr>
+      <td><%= v.prenom %> <%= v.nom %><br><small class="muted"><%= v.email %></small></td>
+      <td><%= v.formation_titre || '—' %></td>
+      <td><%= v.commentaire || '' %></td>
+      <td><span class="badge badge-voeu-<%= v.statut %>"><%= v.statut %></span></td>
+      <td><%= v.reponse || '' %></td>
+      <td><%= v.traite_prenom ? v.traite_prenom + ' ' + v.traite_nom : '—' %></td>
+      <td>
+        <% if (v.statut === 'en_attente') { %>
+        <form method="post" action="/bo/voeux/<%= v.id %>/traiter" class="inline-form">
+          <select name="statut"><option value="valide">valider</option><option value="refuse">refuser</option></select>
+          <input name="reponse" placeholder="réponse…">
+          <button class="btn btn-small btn-primary">OK</button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>

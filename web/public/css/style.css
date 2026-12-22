@@ -50,3 +50,31 @@ body {
 .login-card h1 { font-size: 20px; margin: 0; }
 .login-card label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
 .login-card input { padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+
+/* --- tableaux, badges, formulaires, progress --- */
+.table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 12px 0 24px; }
+.table th, .table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+.table th { background: #eef3fa; font-weight: 600; }
+.table tr:last-child td { border-bottom: 0; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e5e7eb; color: #374151; }
+.badge-ouverte, .badge-valide, .badge-inscrite { background: #dcfce7; color: #166534; }
+.badge-planifiee, .badge-en_attente { background: #fef9c3; color: #854d0e; }
+.badge-brouillon { background: #e5e7eb; color: #374151; }
+.badge-cloturee, .badge-complete { background: #dbeafe; color: #1e40af; }
+.badge-annulee, .badge-refuse, .badge-desinscrite { background: #fee2e2; color: #991b1b; }
+.badge-role-backoffice, .badge-role-admin { background: #ede9fe; color: #5b21b6; }
+.badge-role-formateur { background: #cffafe; color: #155e75; }
+.badge-role-salarie { background: #e0f2fe; color: #075985; }
+.progress { display: inline-block; width: 120px; height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+.progress.big { display: block; width: 100%; height: 16px; margin-top: 8px; }
+.progress-bar { height: 100%; background: var(--green); }
+.form { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.form input, .form select, .form textarea { padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-weight: 400; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.inline-form { display: inline-flex; gap: 8px; align-items: center; }
+.inline-form input, .inline-form select { padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+.btn-small { padding: 5px 10px; font-size: 12px; }
+.btn-danger { background: #dc2626; color: #fff; }
+canvas.signature { border: 1px dashed #94a3b8; border-radius: 6px; background: #fff; cursor: crosshair; touch-action: none; }
+.sig-preview { max-width: 260px; max-height: 80px; border: 1px solid var(--border); border-radius: 6px; }

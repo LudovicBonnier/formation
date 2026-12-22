@@ -1,0 +1,21 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🖊️ <%= titre %></h1>
+<% if (sessions.length === 0) { %><p class="muted">Aucune session <%= isBO ? '' : 'ne vous est attribuée' %>.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Formation</th><th>Dates</th><th>Lieu</th><th>Inscrits</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  <% sessions.forEach(s => { %>
+    <tr>
+      <td><%= s.formation_titre %><% if (isBO && s.formateur_nom) { %><br><small class="muted">formateur : <%= s.formateur_prenom %> <%= s.formateur_nom %></small><% } %></td>
+      <td><%= fmtDate(s.date_debut) %> → <%= fmtDate(s.date_fin) %></td>
+      <td><%= s.lieu || '' %></td>
+      <td><%= s.inscrits %></td>
+      <td><span class="badge badge-<%= s.statut %>"><%= s.statut %></span></td>
+      <td><a class="btn btn-small btn-primary" href="/portail/formateur/sessions/<%= s.id %>/emargement">feuille d'émargement</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

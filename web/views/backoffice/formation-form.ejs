@@ -1,0 +1,33 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📚 <%= titre %></h1>
+<form class="card form" method="post" action="<%= f.id ? '/bo/formations/' + f.id : '/bo/formations' %>">
+  <label>Titre *<input name="titre" required value="<%= f.titre || '' %>"></label>
+  <label>Description<textarea name="description" rows="3"><%= f.description || '' %></textarea></label>
+  <div class="form-row">
+    <label>Thématique<input name="thematique" value="<%= f.thematique || '' %>"></label>
+    <label>Organisme<input name="organisme" value="<%= f.organisme || '' %>"></label>
+  </div>
+  <div class="form-row">
+    <label>Lieu<input name="lieu" value="<%= f.lieu || '' %>"></label>
+    <label>Durée (h)<input name="duree_heures" type="number" step="0.5" value="<%= f.duree_heures || '' %>"></label>
+  </div>
+  <div class="form-row">
+    <label>Prix TTC (€)<input name="prix_ttc" type="number" step="0.01" value="<%= f.prix_ttc || '' %>"></label>
+    <label>Places max<input name="nb_places_max" type="number" value="<%= f.nb_places_max || '' %>"></label>
+  </div>
+  <div class="form-row">
+    <label>N° DPC / financement<input name="numero_dpc" value="<%= f.numero_dpc || '' %>"></label>
+    <label>Financement<input name="financement" value="<%= f.financement || '' %>" placeholder="CIFA, FMB, Etablissement…"></label>
+  </div>
+  <label>Statut
+    <select name="statut">
+      <% ['brouillon','planifiee','ouverte','cloturee','annulee'].forEach(s => { %>
+        <option value="<%= s %>" <%= f.statut === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+  </label>
+  <p><button class="btn btn-primary" type="submit">Enregistrer</button>
+     <a class="btn" href="/bo/formations">Annuler</a></p>
+</form>
+<%- include('../partials/footer') %>

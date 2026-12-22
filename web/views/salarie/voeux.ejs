@@ -1,0 +1,30 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>💌 Mes vœux de formation</h1>
+<% if (mesVoeux.length === 0) { %>
+  <p class="muted">Aucun vœu pour le moment. <a href="/portail/salarie/formations">Parcourir le catalogue →</a></p>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>Formation</th><th>Session visée</th><th>Commentaire</th><th>Statut</th><th>Réponse du manager</th><th>Date</th><th></th></tr></thead>
+  <tbody>
+  <% mesVoeux.forEach(v => { %>
+    <tr>
+      <td><%= v.formation_titre || '—' %></td>
+      <td><%= fmtDate(v.date_debut) %></td>
+      <td><%= v.commentaire || '' %></td>
+      <td><span class="badge badge-voeu-<%= v.statut %>"><%= v.statut %></span></td>
+      <td><%= v.reponse || '' %> <%= v.traite_prenom ? '(' + v.traite_prenom + ' ' + v.traite_nom + ')' : '' %></td>
+      <td><%= fmtDate(v.created_at) %></td>
+      <td>
+        <% if (v.statut === 'en_attente') { %>
+        <form method="post" action="/portail/salarie/voeux/<%= v.id %>/annuler" class="inline-form" onsubmit="return confirm('Annuler ce vœu ?')">
+          <button class="btn btn-small btn-danger">annuler</button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

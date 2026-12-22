@@ -1,0 +1,58 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🧑‍💼 <%= titre %></h1>
+
+<h2>💌 Vœux de mon équipe (<%= voeux.filter(v => v.statut === 'en_attente').length %> en attente)</h2>
+<% if (voeux.length === 0) { %><p class="muted">Aucun vœu.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Salarié</th><th>Formation</th><th>Session</th><th>Commentaire</th><th>Statut</th><th>Réponse</th><th></th></tr></thead>
+  <tbody>
+  <% voeux.forEach(v => { %>
+    <tr>
+      <td><%= v.prenom %> <%= v.nom %></td>
+      <td><%= v.formation_titre || '—' %></td>
+      <td><%= fmtDate(v.date_debut) %></td>
+      <td><%= v.commentaire || '' %></td>
+      <td><span class="badge badge-voeu-<%= v.statut %>"><%= v.statut %></span></td>
+      <td><%= v.reponse || '' %></td>
+      <td>
+        <% if (v.statut === 'en_attente') { %>
+        <form method="post" action="/portail/manager/voeux/<%= v.id %>/traiter" class="inline-form">
+          <select name="statut"><option value="valide">✅ valider</option><option value="refuse">❌ refuser</option></select>
+          <input name="reponse" placeholder="réponse…">
+          <button class="btn btn-small btn-primary">OK</button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+
+<h2>👥 Mon équipe (<%= equipe.length %>)</h2>
+<table class="table">
+  <thead><tr><th>Nom</th><th>Email</th><th>Plateforme</th><th>Établissement</th></tr></thead>
+  <tbody>
+  <% equipe.forEach(u => { %>
+    <tr><td><%= u.prenom %> <%= u.nom %></td><td><%= u.email %></td><td><%= u.plateforme || '' %></td><td><%= u.etablissement || '' %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<h2>🗓️ Sessions ouvertes — inscrire mon équipe</h2>
+<table class="table">
+  <thead><tr><th>Formation</th><th>Dates</th><th>Lieu</th><th>Remplissage</th><th></th></tr></thead>
+  <tbody>
+  <% sessions.forEach(s => { %>
+    <tr>
+      <td><%= s.formation_titre %></td>
+      <td><%= fmtDate(s.date_debut) %> → <%= fmtDate(s.date_fin) %></td>
+      <td><%= s.lieu || '' %></td>
+      <td><%= s.inscrits %> / <%= s.places_max || '—' %> (<%= s.taux !== null ? s.taux + ' %' : '—' %>)</td>
+      <td><a class="btn btn-small btn-primary" href="/portail/manager/sessions/<%= s.id %>">inscrire</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>

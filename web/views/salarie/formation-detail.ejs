@@ -1,0 +1,43 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📚 <%= f.titre %></h1>
+<p class="muted"><%= f.organisme || '' %> · <%= f.lieu || '' %> · <%= f.duree_heures ? f.duree_heures + ' h' : '' %> · <%= f.prix_ttc ? f.prix_ttc.toFixed(2) + ' € TTC' : '' %></p>
+<% if (f.description) { %><p><%= f.description %></p><% } %>
+
+<h2>🗓️ Sessions ouvertes</h2>
+<% if (sessions.length === 0) { %>
+  <p class="muted">Aucune session ouverte pour le moment.</p>
+  <form method="post" action="/portail/salarie/voeux" class="card form">
+    <input type="hidden" name="formation_id" value="<%= f.id %>">
+    <label>Je souhaite être informé(e) / formé(e) sur cette thématique
+      <textarea name="commentaire" rows="3" placeholder="Votre motivation, contraintes de dates…"></textarea></label>
+    <p><button class="btn btn-primary">💌 Déposer un vœu</button></p>
+  </form>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>Dates</th><th>Lieu</th><th>Places</th><th>Remplissage</th><th></th></tr></thead>
+  <tbody>
+  <% sessions.forEach(s => { %>
+    <tr>
+      <td><%= fmtDate(s.date_debut) %> → <%= fmtDate(s.date_fin) %></td>
+      <td><%= s.lieu || '' %></td>
+      <td><%= s.inscrits %> / <%= s.places_max || '—' %></td>
+      <td><div class="progress"><div class="progress-bar" style="width:<%= s.taux || 0 %>%"></div></div> <%= s.taux !== null ? s.taux + ' %' : '' %></td>
+      <td>
+        <% if (s.deja_inscrit) { %><span class="badge badge-inscrite">inscrit(e)</span>
+        <% } else if (s.deja_voeu) { %><span class="badge badge-en_attente">vœu déposé</span>
+        <% } else { %>
+        <form method="post" action="/portail/salarie/voeux" class="inline-form">
+          <input type="hidden" name="formation_id" value="<%= f.id %>">
+          <input type="hidden" name="session_id" value="<%= s.id %>">
+          <input name="commentaire" placeholder="motivation (optionnel)">
+          <button class="btn btn-small btn-primary">💌 vœu</button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

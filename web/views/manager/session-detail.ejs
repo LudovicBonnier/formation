@@ -1,0 +1,34 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🗓️ <%= s.formation_titre %></h1>
+<p class="muted">Session #<%= s.id %> · <%= fmtDate(s.date_debut) %> → <%= fmtDate(s.date_fin) %> · <%= s.lieu || '' %></p>
+<p><strong>Remplissage :</strong> <%= inscrits.filter(i => i.statut === 'inscrite').length %> / <%= s.places_max || '—' %>
+   <% if (taux !== null) { %> (<%= taux %> %)<% } %></p>
+<div class="progress big"><div class="progress-bar" style="width:<%= taux || 0 %>%"></div></div>
+
+<h2>👥 Inscrits (<%= inscrits.length %>)</h2>
+<table class="table">
+  <thead><tr><th>Nom</th><th>Email</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  <% inscrits.forEach(i => { %>
+    <tr><td><%= i.prenom %> <%= i.nom %></td><td><%= i.email %></td>
+        <td><span class="badge badge-<%= i.statut %>"><%= i.statut %></span></td>
+        <td><% if (i.statut === 'inscrite') { %>
+          <form method="post" action="/portail/manager/inscriptions/<%= i.inscription_id %>/annuler" class="inline-form">
+            <button class="btn btn-small btn-danger">annuler</button>
+          </form><% } %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<h2>+ Inscrire un membre de mon équipe</h2>
+<% if (equipe.length === 0) { %><p class="muted">Tous les membres de votre équipe sont déjà inscrits.</p><% } else { %>
+<form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form inline-form">
+  <select name="user_id" required>
+    <option value="">— choisir —</option>
+    <% equipe.forEach(u => { %><option value="<%= u.id %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)</option><% }) %>
+  </select>
+  <button class="btn btn-primary">Inscrire à cette session</button>
+</form>
+<% } %>
+<%- include('../partials/footer') %>

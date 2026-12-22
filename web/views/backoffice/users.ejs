@@ -1,0 +1,22 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>👤 Utilisateurs</h1>
+<p><a class="btn btn-primary" href="/bo/users/new">+ Nouvel utilisateur</a></p>
+<table class="table">
+  <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Manager</th><th>Plateforme</th><th>Établissement</th><th>Actif</th><th></th></tr></thead>
+  <tbody>
+  <% users.forEach(u => { %>
+    <tr>
+      <td><%= u.prenom %> <%= u.nom %></td>
+      <td><%= u.email %></td>
+      <td><span class="badge badge-role-<%= u.role %>"><%= u.role %></span></td>
+      <td><%= u.manager_prenom ? u.manager_prenom + ' ' + u.manager_nom : '—' %></td>
+      <td><%= u.plateforme || '' %></td>
+      <td><%= u.etablissement || '' %></td>
+      <td><%= u.actif ? '✅' : '❌' %></td>
+      <td><a class="btn btn-small" href="/bo/users/<%= u.id %>/edit">modifier</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>

@@ -1,0 +1,41 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>👤 <%= titre %></h1>
+<p class="muted">Bienvenue <%= user.prenom %> <%= user.nom %> — <%= user.plateforme || '' %> <%= user.etablissement || '' %></p>
+<div class="grid">
+  <section class="card"><h2>📚 <a href="/portail/salarie/formations">Catalogue des formations</a></h2>
+    <p class="muted">Parcourez les formations ouvertes et déposez un vœu.</p></section>
+  <section class="card"><h2>💌 <a href="/portail/salarie/voeux">Mes vœux</a> (<%= mesVoeux.length %>)</h2>
+    <p class="muted">Suivi de vos demandes de formation.</p></section>
+</div>
+
+<h2>📅 Mes prochaines inscriptions (<%= mesInscriptions.length %>)</h2>
+<% if (mesInscriptions.length === 0) { %><p class="muted">Aucune inscription pour le moment.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Formation</th><th>Dates</th><th>Lieu</th><th>Organisme</th></tr></thead>
+  <tbody>
+  <% mesInscriptions.forEach(i => { %>
+    <tr><td><%= i.formation_titre %></td>
+        <td><%= fmtDate(i.date_debut) %> → <%= fmtDate(i.date_fin) %></td>
+        <td><%= i.lieu || '' %></td><td><%= i.organisme || '' %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+
+<h2>💌 Mes derniers vœux</h2>
+<% if (mesVoeux.length === 0) { %><p class="muted">Aucun vœu. <a href="/portail/salarie/formations">Voir le catalogue →</a></p><% } else { %>
+<table class="table">
+  <thead><tr><th>Formation</th><th>Session</th><th>Commentaire</th><th>Statut</th><th>Réponse</th></tr></thead>
+  <tbody>
+  <% mesVoeux.slice(0, 10).forEach(v => { %>
+    <tr><td><%= v.formation_titre || '—' %></td>
+        <td><%= fmtDate(v.date_debut) %></td>
+        <td><%= v.commentaire || '' %></td>
+        <td><span class="badge badge-voeu-<%= v.statut %>"><%= v.statut %></span></td>
+        <td><%= v.reponse || '' %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

@@ -10,24 +10,22 @@ router.get('/', requireAuth, (req, res) => {
 });
 
 // Portail salarie : chaque utilisateur connecte y accede (formateur aussi pour son propre suivi)
-router.get('/portail/salarie', requireAuth, (req, res) => {
-  res.render('portail/salarie', { titre: 'Portail salarie' });
-});
+router.get('/portail/salarie', requireAuth, (req, res) => res.redirect('/portail/salarie/'));
+router.use('/portail/salarie', require('./salarie'));
 
 // Portail manager : accessible si l'utilisateur manage une equipe (ou backoffice/admin)
 router.get('/portail/manager', requireAuth, (req, res, next) => {
   if (!res.locals.isManager) return next();
-  res.render('portail/manager', { titre: 'Portail manager' });
+  res.redirect('/portail/manager/');
 }, requireRole('backoffice', 'admin'));
+router.use('/portail/manager', require('./manager'));
 
 // Back-office : gestionnaires de formation
-router.get('/portail/backoffice', requireRole('backoffice', 'admin'), (req, res) => {
-  res.render('portail/backoffice', { titre: 'Back-office formation' });
-});
+router.get('/portail/backoffice', requireRole('backoffice', 'admin'), (req, res) => res.redirect('/bo'));
+router.use('/bo', require('./backoffice'));
 
 // Portail formateur : feuille d'emargement electronique
-router.get('/portail/formateur', requireRole('formateur', 'backoffice', 'admin'), (req, res) => {
-  res.render('portail/formateur', { titre: 'Portail formateur' });
-});
+router.get('/portail/formateur', requireRole('formateur', 'backoffice', 'admin'), (req, res) => res.redirect('/portail/formateur/'));
+router.use('/portail/formateur', require('./formateur'));
 
 module.exports = router;

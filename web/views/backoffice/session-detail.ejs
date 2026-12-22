@@ -1,0 +1,52 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🗓️ Session #<%= s.id %> — <%= s.formation_titre %></h1>
+<p class="muted"><%= fmtDate(s.date_debut) %> → <%= fmtDate(s.date_fin) %> · <%= s.lieu || '' %> · <%= s.organisme || '' %></p>
+
+<div class="card">
+  <h2>Taux de remplissage</h2>
+  <p><strong><%= inscrits.filter(i => i.statut === 'inscrite').length %> / <%= s.places_max || '—' %></strong>
+     <% if (taux !== null) { %> — <strong><%= taux %> %</strong><% } %></p>
+  <div class="progress big"><div class="progress-bar" style="width:<%= taux || 0 %>%"></div></div>
+  <form method="post" action="/bo/sessions/<%= s.id %>/statut" class="inline-form">
+    <select name="statut">
+      <% ['planifiee','ouverte','complete','cloturee','annulee'].forEach(st => { %>
+        <option value="<%= st %>" <%= s.statut === st ? 'selected' : '' %>><%= st %></option>
+      <% }) %>
+    </select>
+    <button class="btn btn-small" type="submit">Changer le statut</button>
+  </form>
+</div>
+
+<h2>👥 Inscrits (<%= inscrits.length %>)</h2>
+<table class="table">
+  <thead><tr><th>Nom</th><th>Email</th><th>Plateforme</th><th>Établissement</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  <% inscrits.forEach(i => { %>
+    <tr>
+      <td><%= i.prenom %> <%= i.nom %></td>
+      <td><%= i.email %></td>
+      <td><%= i.plateforme || '' %></td>
+      <td><%= i.etablissement || '' %></td>
+      <td><span class="badge badge-<%= i.statut %>"><%= i.statut %></span></td>
+      <td>
+        <% if (i.statut === 'inscrite') { %>
+        <form method="post" action="/bo/inscriptions/<%= i.inscription_id %>/supprimer" class="inline-form">
+          <button class="btn btn-small btn-danger">désinscrire</button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<h2>+ Inscrire un salarié</h2>
+<form method="post" action="/bo/sessions/<%= s.id %>/inscrire" class="card form inline-form">
+  <select name="user_id" required>
+    <option value="">— choisir un salarié —</option>
+    <% users.forEach(u => { %><option value="<%= u.id %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
+  </select>
+  <button class="btn btn-primary" type="submit">Inscrire</button>
+</form>
+<%- include('../partials/footer') %>

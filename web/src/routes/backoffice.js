@@ -1,0 +1,181 @@
+'use strict';
+const express = require('express');
+const crypto = require('crypto');
+const db = require('../db/database');
+const { requireRole } = require('../middleware/auth');
+
+const router = express.Router();
+router.use(requireRole('backoffice', 'admin'));
+
+function hashPassword(p) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `scrypt:${salt}:${crypto.scryptSync(p, salt, 64).toString('hex')}`;
+}
+
+// ---------- Tableau de bord : taux de remplissage ----------
+router.get('/', async (req, res) => {
+  const stats = await db.get(`
+    SELECT COUNT(DISTINCT f.id) AS nb_formations,
+           COUNT(s.id) AS nb_sessions,
+           COALESCE(SUM(s.places_max),0) AS places,
+           (SELECT COUNT(*) FROM inscriptions i WHERE i.statut='inscrite') AS inscrits
+    FROM formations f LEFT JOIN sessions s ON s.formation_id = f.id`);
+  const sessions = await db.all(`
+    SELECT s.id, s.date_debut, s.date_fin, s.lieu, s.places_max, s.statut AS session_statut,
+           f.titre AS formation_titre, f.organisme,
+           (SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite') AS inscrits,
+           CASE WHEN s.places_max > 0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
+    FROM sessions s JOIN formations f ON f.id=s.formation_id
+    ORDER BY s.date_debut DESC, s.id DESC LIMIT 50`);
+  const voeux = await db.all(`
+    SELECT v.*, u.nom, u.prenom, u.email, f.titre AS formation_titre
+    FROM voeux v JOIN users u ON u.id=v.user_id LEFT JOIN formations f ON f.id=v.formation_id
+    WHERE v.statut='en_attente' ORDER BY v.created_at DESC LIMIT 20`);
+  const tauxGlobal = stats.places > 0 ? Math.round(100 * stats.inscrits / stats.places) : null;
+  res.render('backoffice/dashboard', { titre: 'Tableau de bord', stats, sessions, voeux, tauxGlobal });
+});
+
+// ---------- Formations ----------
+router.get('/formations', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  const rows = q
+    ? await db.all(`SELECT f.*, (SELECT COUNT(*) FROM sessions s WHERE s.formation_id=f.id) AS nb_sessions FROM formations f WHERE f.titre LIKE ? OR f.organisme LIKE ? ORDER BY f.titre`, [`%${q}%`, `%${q}%`])
+    : await db.all(`SELECT f.*, (SELECT COUNT(*) FROM sessions s WHERE s.formation_id=f.id) AS nb_sessions FROM formations f ORDER BY f.titre`);
+  res.render('backoffice/formations', { titre: 'Formations', formations: rows, q });
+});
+
+router.get('/formations/new', (req, res) => res.render('backoffice/formation-form', { titre: 'Nouvelle formation', f: {} }));
+
+router.post('/formations', async (req, res) => {
+  const b = req.body;
+  await db.run(`INSERT INTO formations (titre, description, thematique, organisme, lieu, duree_heures, prix_ttc, nb_places_max, numero_dpc, financement, statut, created_by)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [b.titre, b.description, b.thematique, b.organisme, b.lieu, b.duree_heures || null, b.prix_ttc || null, b.nb_places_max || null, b.numero_dpc, b.financement, b.statut || 'brouillon', req.user.id]);
+  res.redirect('/bo/formations');
+});
+
+router.get('/formations/:id', async (req, res) => {
+  const f = await db.get('SELECT * FROM formations WHERE id = ?', [req.params.id]);
+  if (!f) return res.status(404).render('error', { code: 404, message: 'Formation introuvable' });
+  const sessions = await db.all(`
+    SELECT s.*, (SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite') AS inscrits,
+           CASE WHEN s.places_max>0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
+    FROM sessions s WHERE s.formation_id=? ORDER BY s.date_debut`, [f.id]);
+  const users = await db.all('SELECT id, nom, prenom, email, role FROM users WHERE actif=1 ORDER BY nom, prenom');
+  res.render('backoffice/formation-detail', { titre: f.titre, f, sessions, users });
+});
+
+router.get('/formations/:id/edit', async (req, res) => {
+  const f = await db.get('SELECT * FROM formations WHERE id = ?', [req.params.id]);
+  if (!f) return res.status(404).render('error', { code: 404, message: 'Formation introuvable' });
+  res.render('backoffice/formation-form', { titre: 'Modifier la formation', f });
+});
+
+router.post('/formations/:id', async (req, res) => {
+  const b = req.body;
+  await db.run(`UPDATE formations SET titre=?, description=?, thematique=?, organisme=?, lieu=?, duree_heures=?, prix_ttc=?, nb_places_max=?, numero_dpc=?, financement=?, statut=? WHERE id=?`,
+    [b.titre, b.description, b.thematique, b.organisme, b.lieu, b.duree_heures || null, b.prix_ttc || null, b.nb_places_max || null, b.numero_dpc, b.financement, b.statut, req.params.id]);
+  res.redirect('/bo/formations/' + req.params.id);
+});
+
+router.post('/formations/:id/delete', async (req, res) => {
+  await db.run('DELETE FROM formations WHERE id = ?', [req.params.id]);
+  res.redirect('/bo/formations');
+});
+
+// ---------- Sessions ----------
+router.post('/formations/:id/sessions', async (req, res) => {
+  const b = req.body;
+  await db.run(`INSERT INTO sessions (formation_id, date_debut, date_fin, lieu, places_max, formateur_id, statut) VALUES (?,?,?,?,?,?,?)`,
+    [req.params.id, b.date_debut || null, b.date_fin || null, b.lieu, b.places_max || null, b.formateur_id || null, b.statut || 'planifiee']);
+  res.redirect('/bo/formations/' + req.params.id);
+});
+
+router.get('/sessions/:id', async (req, res) => {
+  const s = await db.get(`SELECT s.*, f.titre AS formation_titre, f.organisme FROM sessions s JOIN formations f ON f.id=s.formation_id WHERE s.id=?`, [req.params.id]);
+  if (!s) return res.status(404).render('error', { code: 404, message: 'Session introuvable' });
+  const inscrits = await db.all(`SELECT i.id AS inscription_id, i.statut, i.created_at, u.id AS user_id, u.nom, u.prenom, u.email, u.plateforme, u.etablissement
+    FROM inscriptions i JOIN users u ON u.id=i.user_id WHERE i.session_id=? ORDER BY u.nom, u.prenom`, [s.id]);
+  const users = await db.all(`SELECT id, nom, prenom, email FROM users WHERE actif=1 AND id NOT IN (SELECT user_id FROM inscriptions WHERE session_id=? AND statut='inscrite') ORDER BY nom, prenom`, [s.id]);
+  const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
+  res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, taux });
+});
+
+router.post('/sessions/:id/statut', async (req, res) => {
+  await db.run('UPDATE sessions SET statut=? WHERE id=?', [req.body.statut, req.params.id]);
+  res.redirect('/bo/sessions/' + req.params.id);
+});
+
+router.post('/sessions/:id/delete', async (req, res) => {
+  const s = await db.get('SELECT formation_id FROM sessions WHERE id=?', [req.params.id]);
+  await db.run('DELETE FROM sessions WHERE id=?', [req.params.id]);
+  res.redirect('/bo/formations/' + (s ? s.formation_id : ''));
+});
+
+router.post('/sessions/:id/inscrire', async (req, res) => {
+  try {
+    await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, req.body.user_id, req.user.id]);
+  } catch (e) { /* doublon ignore */ }
+  res.redirect('/bo/sessions/' + req.params.id);
+});
+
+router.post('/inscriptions/:id/supprimer', async (req, res) => {
+  const i = await db.get('SELECT session_id FROM inscriptions WHERE id=?', [req.params.id]);
+  await db.run(`UPDATE inscriptions SET statut='desinscrite' WHERE id=?`, [req.params.id]);
+  res.redirect('/bo/sessions/' + (i ? i.session_id : ''));
+});
+
+// ---------- Utilisateurs ----------
+router.get('/users', async (req, res) => {
+  const users = await db.all(`SELECT u.*, m.nom AS manager_nom, m.prenom AS manager_prenom FROM users u LEFT JOIN users m ON m.id=u.manager_id ORDER BY u.nom, u.prenom`);
+  res.render('backoffice/users', { titre: 'Utilisateurs', users });
+});
+
+router.get('/users/new', async (req, res) => {
+  const managers = await db.all(`SELECT id, nom, prenom FROM users WHERE actif=1 ORDER BY nom, prenom`);
+  res.render('backoffice/user-form', { titre: 'Nouvel utilisateur', u: {}, managers });
+});
+
+router.post('/users', async (req, res) => {
+  const b = req.body;
+  const pwd = b.password || crypto.randomBytes(8).toString('hex');
+  await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, etablissement) VALUES (?,?,?,?,?,?,?,?)`,
+    [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.etablissement]);
+  res.redirect('/bo/users');
+});
+
+router.get('/users/:id/edit', async (req, res) => {
+  const u = await db.get('SELECT * FROM users WHERE id=?', [req.params.id]);
+  if (!u) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable' });
+  const managers = await db.all(`SELECT id, nom, prenom FROM users WHERE actif=1 AND id != ? ORDER BY nom, prenom`, [u.id]);
+  res.render('backoffice/user-form', { titre: 'Modifier ' + u.prenom + ' ' + u.nom, u, managers });
+});
+
+router.post('/users/:id', async (req, res) => {
+  const b = req.body;
+  if (b.password) {
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, etablissement=?, actif=?, password_hash=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.etablissement, b.actif ? 1 : 0, hashPassword(b.password), req.params.id]);
+  } else {
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, etablissement=?, actif=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.etablissement, b.actif ? 1 : 0, req.params.id]);
+  }
+  res.redirect('/bo/users');
+});
+
+// ---------- Vœux (tous) ----------
+router.get('/voeux', async (req, res) => {
+  const filtre = req.query.statut || '';
+  const voeux = filtre
+    ? await db.all(`SELECT v.*, u.nom, u.prenom, u.email, f.titre AS formation_titre, t.nom AS traite_nom, t.prenom AS traite_prenom FROM voeux v JOIN users u ON u.id=v.user_id LEFT JOIN formations f ON f.id=v.formation_id LEFT JOIN users t ON t.id=v.traite_par WHERE v.statut=? ORDER BY v.created_at DESC`, [filtre])
+    : await db.all(`SELECT v.*, u.nom, u.prenom, u.email, f.titre AS formation_titre, t.nom AS traite_nom, t.prenom AS traite_prenom FROM voeux v JOIN users u ON u.id=v.user_id LEFT JOIN formations f ON f.id=v.formation_id LEFT JOIN users t ON t.id=v.traite_par ORDER BY v.created_at DESC`);
+  res.render('backoffice/voeux', { titre: 'Vœux de formation', voeux, filtre });
+});
+
+router.post('/voeux/:id/traiter', async (req, res) => {
+  await db.run(`UPDATE voeux SET statut=?, reponse=?, traite_par=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+    [req.body.statut, req.body.reponse || null, req.user.id, req.params.id]);
+  res.redirect('/bo/voeux');
+});
+
+module.exports = router;

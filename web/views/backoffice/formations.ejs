@@ -1,0 +1,28 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📚 Formations</h1>
+<p>
+  <a class="btn btn-primary" href="/bo/formations/new">+ Nouvelle formation</a>
+  <form method="get" action="/bo/formations" class="inline-form">
+    <input type="search" name="q" value="<%= q %>" placeholder="Rechercher un titre, un organisme…">
+    <button class="btn" type="submit">Rechercher</button>
+  </form>
+</p>
+<table class="table">
+  <thead><tr><th>Titre</th><th>Organisme</th><th>Durée</th><th>Prix TTC</th><th>Places</th><th>Sessions</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  <% formations.forEach(f => { %>
+    <tr>
+      <td><a href="/bo/formations/<%= f.id %>"><%= f.titre %></a></td>
+      <td><%= f.organisme || '' %></td>
+      <td><%= f.duree_heures ? f.duree_heures + ' h' : '—' %></td>
+      <td><%= f.prix_ttc ? f.prix_ttc.toFixed(2) + ' €' : '—' %></td>
+      <td><%= f.nb_places_max || '—' %></td>
+      <td><%= f.nb_sessions %></td>
+      <td><span class="badge badge-<%= f.statut %>"><%= f.statut %></span></td>
+      <td><a class="btn btn-small" href="/bo/formations/<%= f.id %>/edit">modifier</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>

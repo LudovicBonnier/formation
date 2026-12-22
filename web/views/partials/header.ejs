@@ -2,9 +2,11 @@
   <a class="brand" href="/">🎓 Formation <span>ADAPEI 42</span></a>
   <% if (locals.user) { %>
   <nav class="nav">
-    <a href="/portail/salarie">Mon espace</a>
+    <a href="/portail/salarie/">Mon espace</a>
+    <a href="/portail/salarie/formations">Catalogue</a>
+    <a href="/portail/salarie/voeux">Mes vœux</a>
     <% if (locals.isManager) { %><a href="/portail/manager">Manager</a><% } %>
-    <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/backoffice">Back-office</a><% } %>
+    <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/bo">Back-office</a><% } %>
     <% if (user.role === 'formateur' || user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/formateur">Émargement</a><% } %>
   </nav>
   <div class="whoami">

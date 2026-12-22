@@ -1,0 +1,58 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📚 <%= f.titre %></h1>
+<p class="muted">
+  <%= f.organisme || '' %> · <%= f.lieu || '' %> · <%= f.duree_heures ? f.duree_heures + ' h' : '' %>
+  · <%= f.prix_ttc ? f.prix_ttc.toFixed(2) + ' € TTC' : '' %> · <%= f.nb_places_max ? f.nb_places_max + ' places' : '' %>
+  · <span class="badge badge-<%= f.statut %>"><%= f.statut %></span>
+  · <a href="/bo/formations/<%= f.id %>/edit">modifier</a>
+</p>
+<% if (f.description) { %><p><%= f.description %></p><% } %>
+
+<h2>🗓️ Sessions (<%= sessions.length %>)</h2>
+<table class="table">
+  <thead><tr><th>Début</th><th>Fin</th><th>Lieu</th><th>Places</th><th>Inscrits</th><th>Remplissage</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  <% sessions.forEach(s => { %>
+    <tr>
+      <td><%= fmtDate(s.date_debut) %></td>
+      <td><%= fmtDate(s.date_fin) %></td>
+      <td><%= s.lieu || '' %></td>
+      <td><%= s.places_max || '—' %></td>
+      <td><%= s.inscrits %></td>
+      <td><div class="progress"><div class="progress-bar" style="width:<%= s.taux || 0 %>%"></div></div> <%= s.taux !== null ? s.taux + ' %' : '' %></td>
+      <td><span class="badge badge-<%= s.statut %>"><%= s.statut %></span></td>
+      <td>
+        <a class="btn btn-small" href="/bo/sessions/<%= s.id %>">gérer</a>
+        <form method="post" action="/bo/sessions/<%= s.id %>/delete" class="inline-form" onsubmit="return confirm('Supprimer cette session ?')">
+          <button class="btn btn-small btn-danger">✕</button>
+        </form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<h2>+ Planifier une session</h2>
+<form class="card form" method="post" action="/bo/formations/<%= f.id %>/sessions">
+  <div class="form-row">
+    <label>Date de début<input name="date_debut" type="date"></label>
+    <label>Date de fin<input name="date_fin" type="date"></label>
+  </div>
+  <div class="form-row">
+    <label>Lieu<input name="lieu" value="<%= f.lieu || '' %>"></label>
+    <label>Places max<input name="places_max" type="number" value="<%= f.nb_places_max || '' %>"></label>
+  </div>
+  <div class="form-row">
+    <label>Formateur
+      <select name="formateur_id"><option value="">—</option>
+        <% users.filter(u => u.role === 'formateur').forEach(u => { %><option value="<%= u.id %>"><%= u.prenom %> <%= u.nom %></option><% }) %>
+      </select>
+    </label>
+    <label>Statut
+      <select name="statut"><% ['planifiee','ouverte','complete','cloturee','annulee'].forEach(s => { %><option value="<%= s %>"><%= s %></option><% }) %></select>
+    </label>
+  </div>
+  <p><button class="btn btn-primary" type="submit">Ajouter la session</button></p>
+</form>
+<%- include('../partials/footer') %>

@@ -33,6 +33,18 @@ function createApp() {
 
   app.use(loadUser);
 
+  // Helper de formatage des dates (SQLite -> string, MariaDB -> Date)
+  app.locals.fmtDate = (d) => {
+    if (!d) return '';
+    const dt = new Date(d);
+    return isNaN(dt.getTime()) ? String(d).slice(0, 10) : dt.toISOString().slice(0, 10);
+  };
+  app.locals.fmtDateTime = (d) => {
+    if (!d) return '';
+    const dt = new Date(d);
+    return isNaN(dt.getTime()) ? String(d).slice(0, 16) : dt.toISOString().slice(0, 16).replace('T', ' ');
+  };
+
   // Journalisation minimale des requetes
   app.use((req, res, next) => {
     if (req.path !== '/healthz') console.log(`[formation] ${req.method} ${req.path} - user=${res.locals.user ? res.locals.user.email : 'anon'}`);

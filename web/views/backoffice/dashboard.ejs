@@ -1,0 +1,52 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📊 <%= titre %></h1>
+<p class="muted"><a href="/bo/formations">Formations</a> · <a href="/bo/users">Utilisateurs</a> · <a href="/bo/voeux">Vœux</a></p>
+
+<div class="grid">
+  <section class="card"><h2><%= stats.nb_formations %></h2><p class="muted">formations au catalogue</p></section>
+  <section class="card"><h2><%= stats.nb_sessions %></h2><p class="muted">sessions planifiées</p></section>
+  <section class="card"><h2><%= stats.inscrits %> / <%= stats.places %></h2><p class="muted">inscrits / places</p></section>
+  <section class="card"><h2><%= tauxGlobal !== null ? tauxGlobal + ' %' : '—' %></h2><p class="muted">taux de remplissage global</p></section>
+</div>
+
+<h2>🗓️ Sessions et taux de remplissage</h2>
+<table class="table">
+  <thead><tr><th>Formation</th><th>Dates</th><th>Lieu</th><th>Places</th><th>Inscrits</th><th>Remplissage</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  <% sessions.forEach(s => { %>
+    <tr>
+      <td><%= s.formation_titre %></td>
+      <td><%= fmtDate(s.date_debut) %> → <%= fmtDate(s.date_fin) %></td>
+      <td><%= s.lieu || '' %></td>
+      <td><%= s.places_max || '—' %></td>
+      <td><%= s.inscrits %></td>
+      <td>
+        <div class="progress"><div class="progress-bar" style="width:<%= s.taux || 0 %>%"></div></div>
+        <%= s.taux !== null ? s.taux + ' %' : '—' %>
+      </td>
+      <td><span class="badge badge-<%= s.session_statut %>"><%= s.session_statut %></span></td>
+      <td><a class="btn btn-small" href="/bo/sessions/<%= s.id %>">détails</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<h2>💌 Vœux en attente</h2>
+<% if (voeux.length === 0) { %><p class="muted">Aucun vœu en attente.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Salarié</th><th>Formation</th><th>Commentaire</th><th>Date</th><th></th></tr></thead>
+  <tbody>
+  <% voeux.forEach(v => { %>
+    <tr>
+      <td><%= v.prenom %> <%= v.nom %></td>
+      <td><%= v.formation_titre || '—' %></td>
+      <td><%= v.commentaire || '' %></td>
+      <td><%= (v.created_at||'').slice(0,10) %></td>
+      <td><a class="btn btn-small" href="/bo/voeux">traiter</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

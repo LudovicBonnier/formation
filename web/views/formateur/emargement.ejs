@@ -1,0 +1,33 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>✅ Feuille d'émargement — <%= s.formation_titre %></h1>
+<p class="muted">Session #<%= s.id %> · <%= fmtDate(s.date_debut) %> → <%= fmtDate(s.date_fin) %> · <%= s.lieu || '' %></p>
+
+<form class="inline-form" method="get" action="/portail/formateur/sessions/<%= s.id %>/emargement">
+  <label>Date de la journée : <input type="date" name="date" value="<%= date %>" max="<%= today %>"></label>
+  <button class="btn" type="submit">Charger</button>
+</form>
+
+<table class="table" id="emargement-table">
+  <thead><tr><th>Participant</th><th>Plateforme / Établissement</th><th>Présent</th><th>Signature</th></tr></thead>
+  <tbody>
+  <% inscrits.forEach(i => { const e = map[i.user_id]; %>
+    <tr data-user="<%= i.user_id %>">
+      <td><%= i.prenom %> <%= i.nom %><br><small class="muted"><%= i.email %></small></td>
+      <td><%= i.plateforme || '' %> / <%= i.etablissement || '' %></td>
+      <td><input type="checkbox" class="present" <%= e && e.present ? 'checked' : '' %>></td>
+      <td>
+        <canvas class="signature" width="260" height="80" data-signed="<%= e && e.signature ? '1' : '0' %>"></canvas>
+        <% if (e && e.signature) { %><img src="<%= e.signature %>" class="sig-preview" alt="signature"><% } %>
+        <br><button type="button" class="btn btn-small sig-clear">effacer</button>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% if (inscrits.length === 0) { %><p class="muted">Aucun inscrit sur cette session.</p><% } %>
+<p><button id="save-emargement" class="btn btn-primary">💾 Enregistrer l'émargement</button>
+   <span id="save-status" class="muted"></span></p>
+<script>window.SESSION_ID = <%= s.id %>; window.EMARGEMENT_DATE = "<%= date %>";</script>
+<script src="/js/emargement.js"></script>
+<%- include('../partials/footer') %>

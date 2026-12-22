@@ -1,0 +1,24 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📚 Catalogue des formations</h1>
+<form method="get" action="/portail/salarie/formations" class="inline-form">
+  <input type="search" name="q" value="<%= q %>" placeholder="Rechercher…">
+  <button class="btn" type="submit">Rechercher</button>
+</form>
+<p class="muted"><%= formations.length %> formation(s) ouverte(s)</p>
+<table class="table">
+  <thead><tr><th>Formation</th><th>Organisme</th><th>Durée</th><th>Prix TTC</th><th>Sessions ouvertes</th><th></th></tr></thead>
+  <tbody>
+  <% formations.forEach(f => { %>
+    <tr>
+      <td><a href="/portail/salarie/formations/<%= f.id %>"><%= f.titre %></a></td>
+      <td><%= f.organisme || '' %></td>
+      <td><%= f.duree_heures ? f.duree_heures + ' h' : '—' %></td>
+      <td><%= f.prix_ttc ? f.prix_ttc.toFixed(2) + ' €' : '—' %></td>
+      <td><%= f.nb_sessions_ouvertes %></td>
+      <td><a class="btn btn-small btn-primary" href="/portail/salarie/formations/<%= f.id %>">voir / vœu</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>
