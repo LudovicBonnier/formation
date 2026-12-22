@@ -58,7 +58,8 @@ async function buildUserFilter(client, cfg) {
     .map((g) => `(memberOf:1.2.840.113556.1.4.1941:=${escFilter(g.dn)})`)
     .join('');
   // on injecte le OU des memberOf dans le filtre de base : (&<inner>(|<memberOf...>))
-  const inner = base.startsWith('(') && base.endsWith(')') ? base.slice(1, -1) : base;
+  let inner = base.startsWith('(') && base.endsWith(')') ? base.slice(1, -1) : base;
+  if (inner.startsWith('&') || inner.startsWith('|')) inner = inner.slice(1);
   return `(&${inner}(|${memberOf}))`;
 }
 
