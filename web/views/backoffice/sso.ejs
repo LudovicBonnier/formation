@@ -8,7 +8,7 @@
 <% if (!oidcEnabled) { %><div class="alert alert-error">SSO non configuré côté serveur (OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET dans le .env de S-ORDO).</div><% } %>
 <% if (saved) { %><div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✅ Enregistré — actif à la prochaine connexion SSO.</div><% } %>
 
-<form class="card form" method="post" action="/bo/parametres/sso">
+<form class="card form form-wide" method="post" action="/bo/parametres/sso">
 
   <section class="settings-section">
   <h2 style="margin-top:0">🎖️ 1. Profils applicatifs ↔ groupes AD (SSO)</h2>
@@ -22,6 +22,7 @@
     { key: 'manager',   label: '🧑‍💼 Manager',    desc: 'valide les vœux et inscrit son équipe', val: s.oidc_groups_manager },
     { key: 'backoffice',label: '🗂️ Back-office', desc: 'gestionnaires de formation (avancé)', val: s.oidc_backoffice_groups },
   ]; %>
+  <div class="profils-grid">
   <% profils.forEach(p => { const selected = String(p.val || '').split('|').filter(Boolean); %>
   <fieldset style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px">
     <legend style="font-weight:700;padding:0 6px"><%= p.label %></legend>
@@ -44,6 +45,7 @@
   <div style="background:#eef3fa;border-radius:8px;padding:12px;margin-bottom:12px">
     <strong>👤 Stagiaire / Salarié</strong> — profil par défaut : aucun groupe requis (tout utilisateur SSO sans correspondance retombe ici).
   </div>
+  </div><!-- /profils-grid -->
   </section>
 
   <section class="settings-section settings-section-ldap">

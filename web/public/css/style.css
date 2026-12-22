@@ -203,3 +203,20 @@ h1, h2 { color: var(--blue); }
 .group-item input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); flex-shrink:0; }
 .group-count { display:inline-block; background:#eef3fa; color:var(--blue); border:1px solid #c9dcf0; border-radius:20px; padding:2px 10px; font-size:12px; font-weight:600; }
 @media (max-width:768px){ .group-list { grid-template-columns:1fr; } }
+
+/* --- layout large (24" et +) --- */
+.form-wide { max-width: none; }
+.profils-grid { display: grid; grid-template-columns: 1fr; gap: 0 18px; }
+@media (min-width: 1100px) {
+  .profils-grid { grid-template-columns: 1fr 1fr; }
+  .profils-grid .group-list { max-height: 320px; }
+}
+@media (min-width: 1600px) {
+  .container { padding: 28px 48px; }
+  .profils-grid .group-list { max-height: 420px; }
+}
+@media (max-width: 1100px) {
+  .container { padding: 20px 20px; }
+}
+/* tables : scroll horizontal si écran étroit */
+.table { display: block; overflow-x: auto; }
