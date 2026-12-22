@@ -95,7 +95,12 @@ router.get('/auth/callback', async (req, res, next) => {
         message: `Erreur du portail SSO (${e.error || e.message}). Si « invalid_client » : le OIDC_CLIENT_SECRET du .env de S-ORDO ne correspond pas au secret du client « formation » dans LemonNG — recopiez-le exactement.`,
       });
     }
-    const claims = tokenset.claims();
+    // LemonNG renvoie les claims custom (email, groups...) sur l'endpoint userinfo
+    let claims = tokenset.claims();
+    try {
+      const userinfo = await client.userinfo(tokenset);
+      claims = { ...claims, ...userinfo };
+    } catch (e) { console.error('[oidc] userinfo en echec:', e.message); }
     console.log(`[oidc] claims reçus pour ${claims.email}: groups=${JSON.stringify(claims[process.env.OIDC_ROLE_CLAIM || 'groups'])}`);
     delete req.session.oidcState;
     delete req.session.oidcNonce;
