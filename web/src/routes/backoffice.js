@@ -332,7 +332,7 @@ router.post('/parametres/impersonate', async (req, res) => {
     if (!ad) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable dans l\'annuaire AD.' });
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
-    const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, pole) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
+    const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, pole) VALUES (?,?,?,?,'salarie',1,?,?)`,
       [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null), ad.pole || null]);
     target = { id: r.lastID, actif: 1 };
   }

@@ -8,6 +8,10 @@ const { createApp } = require('./src/app');
 const config = require('./src/config');
 const { ensureSchemaAndSeed } = require('./src/db/seed');
 
+// Garde-fou : une erreur non gérée ne doit pas tuer le serveur (évite les « Proxy Error » Apache)
+process.on('uncaughtException', (err) => console.error('[formation] uncaughtException:', err));
+process.on('unhandledRejection', (err) => console.error('[formation] unhandledRejection:', err));
+
 async function main() {
   await ensureSchemaAndSeed();
   const app = createApp();
