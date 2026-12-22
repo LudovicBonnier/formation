@@ -17,7 +17,7 @@ body {
 }
 .topbar {
   display: flex; align-items: center; gap: 24px;
-  background: var(--blue); color: #fff;
+  background: #232e3c; color: #e8edf3;
   padding: 10px 24px;
 }
 .topbar .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 18px; }
@@ -91,18 +91,19 @@ kbd { background: #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 12px
   height: calc(100vh - 40px); transition: width .18s ease; overflow: hidden;
 }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px; }
-.sidebar .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.sidebar .brand { color: #fec95c; text-decoration: none; font-weight: 700; font-size: 16px; white-space: nowrap; }
 .sidebar .brand em { font-weight: 400; opacity: .85; font-style: normal; font-size: 12px; }
 .sidebar-toggle { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 6px; cursor: pointer; font-size: 15px; padding: 4px 8px; }
 .side-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; flex: 1; }
-.side-nav a { color: #eaf1fb; text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
-.side-nav a:hover { background: var(--blue-dark); }
+.side-nav a { color: #cfd8e3; text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.side-nav a:hover { background: #2f3b4d; }
+.side-nav a.active { background: #2f3b4d; box-shadow: inset 3px 0 0 #fec95c; color: #fff; }
 .side-nav .ic { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; }
 .sidebar-foot { padding: 10px; border-top: 1px solid rgba(255,255,255,.2); }
 .sidebar-foot .whoami { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 6px; white-space: nowrap; }
 .sidebar-foot .whoami em { opacity: .8; font-style: normal; font-size: 11px; }
 .sidebar-foot .logout { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 6px; color: #fff; text-decoration: none; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.4); }
-.sidebar-foot .logout:hover { background: var(--blue-dark); }
+.sidebar-foot .logout:hover { background: #2f3b4d; }
 .btn-ghost-dark { background: transparent; }
 /* etat replie : icones seules */
 body.sidebar-collapsed .sidebar { width: 64px; }

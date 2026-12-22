@@ -11,4 +11,11 @@ document.addEventListener('DOMContentLoaded', () => {
     apply(collapsed);
     localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
   });
+  // lien actif dans le menu (style GLPI : pastille latérale)
+  const path = location.pathname;
+  document.querySelectorAll('.side-nav a').forEach((a) => {
+    if (a.getAttribute('href') && (path === a.getAttribute('href') || path.startsWith(a.getAttribute('href').replace(/\/$/, '') + '/'))) {
+      a.classList.add('active');
+    }
+  });
 });
