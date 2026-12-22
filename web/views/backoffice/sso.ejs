@@ -38,6 +38,26 @@
     <strong>👤 Stagiaire / Salarié</strong> — profil par défaut : aucun groupe requis (tout utilisateur SSO sans correspondance retombe ici).
   </div>
 
+  <fieldset style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px">
+    <legend style="font-weight:700;padding:0 6px">🗄️ Annuaire AD (LDAP) — liste des salariés à inscrire</legend>
+    <p class="muted" style="margin-top:0">Connexion en lecture seule au contrôleur de domaine AD. Sert à alimenter la liste des salariés lors de l'inscription à une session (back-office) et à renseigner le pôle (GU-POLE-*) des utilisateurs. Laisser le mot de passe vide pour conserver l'actuel.</p>
+    <div class="form-row">
+      <label>URL LDAP <input name="ldap_url" value="<%= s.ldap_url || '' %>" placeholder="ldaps://dc.adapei42.fr:636"></label>
+      <label>Base DN <input name="ldap_base_dn" value="<%= s.ldap_base_dn || '' %>" placeholder="OU=Utilisateurs,DC=adapei42,DC=fr"></label>
+    </div>
+    <div class="form-row">
+      <label>Compte de service (bind DN) <input name="ldap_bind_dn" value="<%= s.ldap_bind_dn || '' %>" placeholder="ADAPEI\svc-formation-read"></label>
+      <label>Mot de passe du compte <input type="password" name="ldap_bind_password" value="" placeholder="•••• (vide = inchangé)" autocomplete="new-password"></label>
+    </div>
+    <div class="form-row">
+      <label>Filtre utilisateurs <input name="ldap_user_filter" value="<%= s.ldap_user_filter || '' %>" placeholder="(&(objectClass=user)(mail=*))" style="width:100%"></label>
+    </div>
+    <div class="form-row">
+      <label>Taille max de la liste <input name="ldap_search_size" type="number" value="<%= s.ldap_search_size || '2000' %>" style="max-width:160px"></label>
+      <span class="muted" style="align-self:center">Test : <a href="/bo/parametres/sso/test-ldap">vérifier la connexion AD</a></span>
+    </div>
+  </fieldset>
+
   <p><button class="btn btn-primary" type="submit">💾 Enregistrer</button></p>
 </form>
 <%- include('../partials/footer') %>

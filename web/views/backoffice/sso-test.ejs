@@ -1,0 +1,15 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🗄️ Test de connexion à l'annuaire AD</h1>
+<% if (ok) { %><div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✅ <%= message %></div><% } else { %><div class="alert alert-error">❌ <%= message %></div><% } %>
+<% if (cfg) { %>
+<p class="muted">URL : <code><%= cfg.url %></code> · Base DN : <code><%= cfg.baseDn %></code> · Bind : <code><%= cfg.bindDn %></code></p>
+<% } %>
+<% if (sample && sample.length) { %>
+<table class="table">
+  <thead><tr><th>Nom</th><th>Prénom</th><th>Email</th><th>Établissement</th></tr></thead>
+  <tbody><% sample.forEach(u => { %><tr><td><%= u.nom %></td><td><%= u.prenom %></td><td><%= u.email %></td><td><%= u.etablissement %></td></tr><% }) %></tbody>
+</table>
+<% } %>
+<p><a class="btn" href="/bo/parametres/sso">← Retour au paramétrage</a></p>
+<%- include('../partials/footer') %>

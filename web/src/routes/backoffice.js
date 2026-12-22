@@ -148,7 +148,7 @@ router.get('/sessions/:id', async (req, res) => {
     .filter((a) => !localByEmail.has(a.email))
     .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, etablissement: a.etablissement, ad: true }));
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
-  res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, adOnly, adEnabled: ldap.configured(), taux });
+  res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, adOnly, adEnabled: await ldap.configured(), taux });
 });
 
 router.post('/sessions/:id/statut', async (req, res) => {
@@ -275,7 +275,32 @@ router.post('/parametres/sso', requireAdmin, async (req, res) => {
   await settings.set('oidc_groups_manager', merge(b.manager_groups, b.manager_groups_new));
   // back-office (profil technique des gestionnaires de formation) : champ avancé
   await settings.set('oidc_backoffice_groups', merge(b.backoffice_groups, b.backoffice_groups_new));
+  // Annuaire AD (LDAP) : lu depuis le paramétrage admin, repli sur .env
+  await settings.set('ldap_url', String(b.ldap_url || '').trim());
+  await settings.set('ldap_base_dn', String(b.ldap_base_dn || '').trim());
+  await settings.set('ldap_bind_dn', String(b.ldap_bind_dn || '').trim());
+  if (b.ldap_bind_password) await settings.set('ldap_bind_password', String(b.ldap_bind_password));
+  await settings.set('ldap_user_filter', String(b.ldap_user_filter || '').trim());
+  await settings.set('ldap_search_size', String(b.ldap_search_size || '2000').trim() || '2000');
+  require('../ldap').invalidateCache();
   res.redirect('/bo/parametres/sso?saved=1');
+});
+
+// Test de la connexion LDAP (annuaire AD) avec la config enregistrée
+router.get('/parametres/sso/test-ldap', requireAdmin, async (req, res) => {
+  const ldap = require('../ldap');
+  ldap.invalidateCache();
+  const cfg = await ldap.getConfig();
+  if (!(cfg.url && cfg.bindDn && cfg.baseDn)) {
+    return res.render('backoffice/sso-test', { titre: 'Test annuaire AD', ok: false, message: 'Annuaire AD non configuré (renseignez URL, bind DN et base DN dans le paramétrage).', count: 0, sample: [] });
+  }
+  try {
+    const r = await ldap.probe();
+    const users = await ldap.listAdUsers();
+    res.render('backoffice/sso-test', { titre: 'Test annuaire AD', ok: true, message: `Connexion OK — ${users.length} salarié(s) dans l'annuaire (sonde: ${r.count} sur 5).`, count: users.length, sample: users.slice(0, 10), cfg: r.cfg });
+  } catch (e) {
+    res.render('backoffice/sso-test', { titre: 'Test annuaire AD', ok: false, message: 'Échec de connexion : ' + e.message, count: 0, sample: [], cfg: { url: cfg.url, baseDn: cfg.baseDn, bindDn: cfg.bindDn } });
+  }
 });
 
 router.post('/voeux/:id/traiter', async (req, res) => {
