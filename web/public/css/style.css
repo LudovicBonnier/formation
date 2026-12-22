@@ -1,8 +1,8 @@
 :root {
-  --accent: #e5365e;
-  --accent-dark: #c22a4e;
-  --blue: #1e73be;
-  --blue-dark: #155a97;
+  --accent: #f39200;
+  --accent-dark: #d97e00;
+  --blue: #1f4e8c;
+  --blue-dark: #16386a;
   --green: #2e8b57;
   --bg: #f4f6fa;
   --card: #ffffff;
@@ -47,9 +47,9 @@ body {
 .btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
 .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; }
 .alert-error { background: #fdecea; color: #b42318; border: 1px solid #f5c6c0; }
-.login-wrap { display: flex; justify-content: center; margin-top: 8vh; }
+.login-wrap { display: flex; justify-content: center; margin-top: 8vh; padding: 24px 12px; min-height: 70vh; align-items: flex-start; background: radial-gradient(1200px 500px at 50% -10%, #dceef7 0%, rgba(220,238,247,0) 70%); }
 .login-card { width: 360px; display: flex; flex-direction: column; gap: 12px; }
-.login-card h1 { font-size: 20px; margin: 0; }
+.login-card h1 { font-size: 20px; margin: 0; color: var(--blue); }
 .login-card label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
 .login-card input { padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
 
@@ -178,6 +178,6 @@ body.sidebar-collapsed .brand .logo-full { display: none; }
 body.sidebar-collapsed .brand .logo-icon { display: block; }
 
 a { color: var(--blue); }
-h1, h2 { color: #232323; }
+h1, h2 { color: var(--blue); }
 
 .mobile-logo { height: 26px; width: auto; background: #fff; border-radius: 6px; padding: 2px 4px; }
