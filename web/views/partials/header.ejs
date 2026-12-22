@@ -7,6 +7,7 @@
     <a href="/portail/salarie/voeux">Mes vœux</a>
     <% if (locals.isManager) { %><a href="/portail/manager">Manager</a><% } %>
     <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/bo">Back-office</a><% } %>
+    <% if (user.role === 'admin') { %><a href="/bo/parametres/sso">⚙️ SSO</a><% } %>
     <% if (user.role === 'formateur' || user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/formateur">Émargement</a><% } %>
   </nav>
   <div class="whoami">

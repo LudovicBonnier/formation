@@ -1,0 +1,21 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🔐 <%= titre %></h1>
+<% if (!oidcEnabled) { %><div class="alert alert-error">Le SSO OIDC n'est pas configuré côté serveur (variables OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET dans le .env de S-ORDO).</div><% } %>
+<% if (saved) { %><div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✅ Paramètres enregistrés — actifs à la prochaine connexion SSO.</div><% } %>
+
+<form class="card form" method="post" action="/bo/parametres/sso">
+  <p class="muted">Ces paramètres définissent comment les <strong>groupes reçus du portail SSO (auth.adapei42.fr)</strong> sont convertis en <strong>rôles</strong> dans l'application. Ils sont appliqués à chaque connexion (provisionnement et mise à jour du rôle).</p>
+  <label>Claim portant les groupes (OIDC)
+    <input name="oidc_role_claim" value="<%= s.oidc_role_claim %>" placeholder="groups">
+  </label>
+  <label>Groupes → rôle <strong>admin</strong> (séparés par |)
+    <input name="oidc_admin_groups" value="<%= s.oidc_admin_groups %>" placeholder="formation-admin">
+  </label>
+  <label>Groupes → rôle <strong>backoffice</strong> (séparés par |)
+    <input name="oidc_backoffice_groups" value="<%= s.oidc_backoffice_groups %>" placeholder="formation-backoffice|rh">
+  </label>
+  <p class="muted">Tout utilisateur sans groupe correspondant reçoit le rôle <strong>salarie</strong>. Les formateurs sont attribués manuellement (back-office → utilisateurs).</p>
+  <p><button class="btn btn-primary" type="submit">Enregistrer</button></p>
+</form>
+<%- include('../partials/footer') %>

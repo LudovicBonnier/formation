@@ -93,3 +93,9 @@ CREATE TABLE IF NOT EXISTS http_sessions (
   data    TEXT NOT NULL,
   expires TEXT NOT NULL
 );
+
+-- Parametres applicatifs (cle/valeur)
+CREATE TABLE IF NOT EXISTS settings (
+  `key` TEXT PRIMARY KEY,
+  value TEXT
+);

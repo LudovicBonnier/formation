@@ -96,3 +96,9 @@ CREATE TABLE IF NOT EXISTS http_sessions (
   data   LONGTEXT NOT NULL,
   expires DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Parametres applicatifs (cle/valeur), modifiables depuis le portail admin
+CREATE TABLE IF NOT EXISTS settings (
+  `key` VARCHAR(100) PRIMARY KEY,
+  value TEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

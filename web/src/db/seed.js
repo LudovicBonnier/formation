@@ -2,7 +2,7 @@
 /**
  * Initialisation de la base : applique le schema (SQLite local) puis
  * cree les comptes de demonstration si la table users est vide.
- * En production (PostgreSQL sur S-ORDO), le schema est applique via
+ * En production (MariaDB sur S-ORDO), le schema est applique via
  * les scripts sql/ ; ce seed ne cree que les comptes demo.
  */
 const path = require('path');
@@ -20,12 +20,28 @@ async function ensureSchemaAndSeed() {
   if (db.driver === 'sqlite') {
     await db.execFile(path.join(__dirname, '..', '..', '..', 'sql', 'sqlite', '001_schema.sql'));
   }
-  // Migration : table des sessions persistantes (si base existante)
+  // Migrations : tables ajoutees apres la creation initiale
+  // ("key" est un mot reserve MySQL/MariaDB -> backticks pour MariaDB)
+  const K = db.driver === 'sqlite' ? 'key' : '`key`';
+  const sidType = db.driver === 'sqlite' ? 'TEXT' : 'VARCHAR(255)';
+  const dataType = db.driver === 'sqlite' ? 'TEXT' : 'LONGTEXT';
+  const expType = db.driver === 'sqlite' ? 'TEXT' : 'DATETIME';
   await db.run(`CREATE TABLE IF NOT EXISTS http_sessions (
-    sid ${db.driver === 'sqlite' ? 'TEXT' : 'VARCHAR(255)'} PRIMARY KEY,
-    data ${db.driver === 'sqlite' ? 'TEXT' : 'LONGTEXT'} NOT NULL,
-    expires ${db.driver === 'sqlite' ? 'TEXT' : 'DATETIME'} NOT NULL
+    sid ${sidType} PRIMARY KEY,
+    data ${dataType} NOT NULL,
+    expires ${expType} NOT NULL
   )`);
+  await db.run(`CREATE TABLE IF NOT EXISTS settings (
+    ${K} ${db.driver === 'sqlite' ? 'TEXT' : 'VARCHAR(100)'} PRIMARY KEY,
+    value TEXT
+  )`);
+  const upsertSetting = db.driver === 'sqlite'
+    ? `INSERT INTO settings (${K}, value) VALUES (?,?) ON CONFLICT(${K}) DO UPDATE SET value=excluded.value`
+    : `INSERT INTO settings (${K}, value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)`;
+  for (const [k, v] of Object.entries({ oidc_role_claim: 'groups', oidc_admin_groups: 'formation-admin', oidc_backoffice_groups: 'formation-backoffice|rh' })) {
+    await db.run(upsertSetting, [k, v]);
+  }
+
   const count = await db.get('SELECT COUNT(*) AS n FROM users');
   if (count && count.n > 0) return;
 

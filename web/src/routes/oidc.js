@@ -31,21 +31,24 @@ function getClient() {
         client_secret: process.env.OIDC_CLIENT_SECRET,
         redirect_uris: [process.env.OIDC_REDIRECT_URI || config.baseUrl + '/auth/callback'],
         response_types: ['code'],
-        token_endpoint_auth_method: 'client_secret_basic',
+        // LemonNG accepte les deux ; client_secret_post fonctionne avec openid-client 5.7.1
+        token_endpoint_auth_method: process.env.OIDC_TOKEN_AUTH_METHOD || 'client_secret_post',
       });
     });
   }
   return clientPromise;
 }
 
-function roleFromClaims(claims) {
-  const claim = process.env.OIDC_ROLE_CLAIM || 'groups';
+// Mapping de rôles lu en base (modifiable depuis le portail admin), fallback sur l'env
+async function roleFromClaims(claims) {
+  const settings = require('../settings');
+  const claim = (await settings.get('oidc_role_claim')) || process.env.OIDC_ROLE_CLAIM || 'groups';
   const raw = claims[claim];
   const groups = Array.isArray(raw) ? raw : String(raw || '').split(/[|,;]/);
-  const adminGroups = String(process.env.OIDC_ADMIN_GROUPS || 'formation-admin').split('|');
-  const boGroups = String(process.env.OIDC_BACKOFFICE_GROUPS || 'formation-backoffice').split('|');
-  if (groups.some((g) => adminGroups.includes(g.trim()))) return 'admin';
-  if (groups.some((g) => boGroups.includes(g.trim()))) return 'backoffice';
+  const adminGroups = String((await settings.get('oidc_admin_groups')) || process.env.OIDC_ADMIN_GROUPS || 'formation-admin').split('|');
+  const boGroups = String((await settings.get('oidc_backoffice_groups')) || process.env.OIDC_BACKOFFICE_GROUPS || 'formation-backoffice|rh').split('|');
+  if (groups.some((g) => adminGroups.includes(String(g).trim()))) return 'admin';
+  if (groups.some((g) => boGroups.includes(String(g).trim()))) return 'backoffice';
   return 'salarie';
 }
 
@@ -93,6 +96,7 @@ router.get('/auth/callback', async (req, res, next) => {
       });
     }
     const claims = tokenset.claims();
+    console.log(`[oidc] claims reçus pour ${claims.email}: groups=${JSON.stringify(claims[process.env.OIDC_ROLE_CLAIM || 'groups'])}`);
     delete req.session.oidcState;
     delete req.session.oidcNonce;
 
@@ -100,9 +104,15 @@ router.get('/auth/callback', async (req, res, next) => {
     if (!email) return res.status(400).render('error', { code: 400, message: 'Le portail SSO n\'a pas retourne d\'email.' });
 
     let user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+    // Met à jour le rôle à chaque connexion selon le mapping courant (modifiable depuis le portail admin)
+    const role = await roleFromClaims(claims);
+    if (user && user.role !== role) {
+      await db.run('UPDATE users SET role=? WHERE id=?', [role, user.id]);
+      user.role = role;
+      console.log(`[oidc] role de ${email} mis a jour: ${role}`);
+    }
     if (!user) {
       // Provisionnement automatique du compte
-      const role = roleFromClaims(claims);
       const nom = claims.family_name || claims.name || email.split('@')[0];
       const prenom = claims.given_name || '';
       const pwd = crypto.randomBytes(16).toString('hex');

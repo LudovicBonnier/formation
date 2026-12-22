@@ -173,6 +173,31 @@ router.get('/voeux', async (req, res) => {
   res.render('backoffice/voeux', { titre: 'Vœux de formation', voeux, filtre });
 });
 
+// ---------- Paramètres SSO (admin uniquement) ----------
+function requireAdmin(req, res, next) {
+  if (req.user.role !== 'admin') return res.status(403).render('error', { code: 403, message: 'Réservé au rôle admin.' });
+  next();
+}
+
+router.get('/parametres/sso', requireAdmin, async (req, res) => {
+  const settings = require('../settings');
+  const s = await settings.getAll();
+  res.render('backoffice/sso', {
+    titre: 'Paramètres SSO (LemonNG)',
+    s,
+    oidcEnabled: require('../config').oidc.enabled,
+    saved: req.query.saved === '1',
+  });
+});
+
+router.post('/parametres/sso', requireAdmin, async (req, res) => {
+  const settings = require('../settings');
+  await settings.set('oidc_role_claim', (req.body.oidc_role_claim || 'groups').trim());
+  await settings.set('oidc_admin_groups', (req.body.oidc_admin_groups || '').trim());
+  await settings.set('oidc_backoffice_groups', (req.body.oidc_backoffice_groups || '').trim());
+  res.redirect('/bo/parametres/sso?saved=1');
+});
+
 router.post('/voeux/:id/traiter', async (req, res) => {
   await db.run(`UPDATE voeux SET statut=?, reponse=?, traite_par=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
     [req.body.statut, req.body.reponse || null, req.user.id, req.params.id]);
