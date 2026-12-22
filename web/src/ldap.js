@@ -104,7 +104,11 @@ async function listAdUsers() {
         matricule: String(e.employeeID || ''),        // attribut AD « matricule »
       }))
       .filter((u) => u.email.includes('@'))
-      .sort((a, b) => (a.nom + a.prenom).localeCompare(b.nom + b.prenom, 'fr'));
+      // tri alphabétique : NOM, puis Prénom, puis matricule
+      .sort((a, b) =>
+        a.nom.localeCompare(b.nom, 'fr') ||
+        a.prenom.localeCompare(b.prenom, 'fr') ||
+        a.matricule.localeCompare(b.matricule));
     cache = { at: now, users };
     return users;
   } catch (e) {
