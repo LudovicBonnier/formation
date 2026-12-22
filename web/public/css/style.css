@@ -49,6 +49,7 @@ body {
 .alert-error { background: #fdecea; color: #b42318; border: 1px solid #f5c6c0; }
 .login-wrap { display: flex; justify-content: center; margin-top: 8vh; padding: 24px 12px; min-height: 70vh; align-items: flex-start; background: radial-gradient(1200px 500px at 50% -10%, #dceef7 0%, rgba(220,238,247,0) 70%); }
 .login-card { width: 360px; display: flex; flex-direction: column; gap: 12px; }
+.login-card > img { align-self: center; }
 .login-card h1 { font-size: 20px; margin: 0; color: var(--blue); }
 .login-card label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
 .login-card input { padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
