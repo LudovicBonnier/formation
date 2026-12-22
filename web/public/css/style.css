@@ -172,10 +172,12 @@ body.sidebar-collapsed .sidebar-foot .logout { justify-content: center; padding:
 
 /* logo */
 .brand { display: flex; align-items: center; }
-.brand .logo-full { height: 34px; width: auto; display: block; }
-.brand .logo-icon { display: none; height: 34px; width: 34px; }
+.brand .logo-full { height: 46px; width: auto; display: block; background: #fff; border-radius: 8px; padding: 3px 7px; }
+.brand .logo-icon { display: none; height: 38px; width: 38px; object-fit: contain; background: #fff; border-radius: 8px; padding: 2px; }
 body.sidebar-collapsed .brand .logo-full { display: none; }
 body.sidebar-collapsed .brand .logo-icon { display: block; }
 
 a { color: var(--blue); }
 h1, h2 { color: #232323; }
+
+.mobile-logo { height: 26px; width: auto; background: #fff; border-radius: 6px; padding: 2px 4px; }
