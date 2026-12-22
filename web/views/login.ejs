@@ -1,7 +1,8 @@
 <%- include('partials/head', { titre: 'Connexion' }) %>
 <div class="login-wrap">
   <div class="card login-card">
-    <h1>🎓 Formation ADAPEI 42</h1>
+    <img src="/img/logo-formation.svg?v=<%= appVersion %>" alt="Formation ADAPEI 42" style="width:200px;margin-bottom:6px">
+    <h1>Portail de gestion des formations</h1>
     <p class="muted">Portail de gestion des formations — formation.adapei42.fr</p>
     <% if (typeof oidcEnabled !== 'undefined' && oidcEnabled) { %>
       <a class="btn btn-primary" href="/auth/oidc" style="text-align:center">🔐 Se connecter avec le SSO ADAPEI 42</a>

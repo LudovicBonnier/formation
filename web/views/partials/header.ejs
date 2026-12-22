@@ -5,7 +5,10 @@
 <div class="layout">
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-head">
-    <a class="brand" href="/">🎓 <span class="brand-text">Formation <em>ADAPEI 42</em></span></a>
+    <a class="brand" href="/">
+      <img class="logo-icon" src="/img/logo-formation-icon.svg?v=<%= appVersion %>" alt="Formation">
+      <img class="logo-full" src="/img/logo-formation.svg?v=<%= appVersion %>" alt="Formation ADAPEI 42">
+    </a>
     <button id="sidebar-toggle" class="sidebar-toggle" title="Replier / déplier le menu">☰</button>
   </div>
   <% if (locals.user) { %>
