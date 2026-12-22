@@ -41,14 +41,18 @@ document.addEventListener('DOMContentLoaded', () => {
     else applyMobile(false);
   });
 
-  // lien actif dans le menu
+  // lien actif dans le menu : correspondance exacte d'abord, sinon le préfixe le plus long (1 seul actif)
   const path = location.pathname;
-  document.querySelectorAll('.side-nav a').forEach((a) => {
-    const href = a.getAttribute('href');
-    if (href && (path === href || path.startsWith(href.replace(/\/$/, '') + '/'))) {
-      a.classList.add('active');
-    }
-  });
+  const links = Array.from(document.querySelectorAll('.side-nav a'));
+  const norm = (h) => (h || '').replace(/\/$/, '');
+  let best = links.find((a) => norm(a.getAttribute('href')) === norm(path)) || null;
+  if (!best) {
+    links.forEach((a) => {
+      const href = norm(a.getAttribute('href'));
+      if (href && path.startsWith(href + '/') && (!best || href.length > norm(best.getAttribute('href')).length)) best = a;
+    });
+  }
+  links.forEach((a) => a.classList.toggle('active', a === best));
 
   // filtre des groupes dans la page d'attribution des habilitations
   document.querySelectorAll('.group-filter').forEach((input) => {

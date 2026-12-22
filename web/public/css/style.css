@@ -97,7 +97,7 @@ kbd { background: #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 12px
 .side-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; flex: 1; }
 .side-nav a { color: #cfd8e3; text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .side-nav a:hover { background: #2f3b4d; }
-.side-nav a.active { background: #2f3b4d; box-shadow: inset 3px 0 0 #fec95c; color: #fff; }
+.side-nav a.active { background: rgba(255,255,255,.16); box-shadow: inset 3px 0 0 #fec95c; color: #fff; font-weight: 600; }
 .side-nav .ic { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; }
 .sidebar-foot { padding: 10px; border-top: 1px solid rgba(255,255,255,.2); }
 .sidebar-foot .whoami { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 6px; white-space: nowrap; }
