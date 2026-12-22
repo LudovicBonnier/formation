@@ -23,7 +23,44 @@ router.get('/', async (req, res) => {
       CASE WHEN s.places_max>0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
     FROM sessions s JOIN formations f ON f.id=s.formation_id
     WHERE s.statut IN ('planifiee','ouverte') ORDER BY s.date_debut LIMIT 30`);
-  res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions });
+  // Candidats à rattacher à mon équipe : comptes actifs sans manager (ou autre manager)
+  const candidats = await db.all(`SELECT id, nom, prenom, email, pole, plateforme FROM users
+    WHERE actif=1 AND (manager_id IS NULL OR manager_id<>?) ORDER BY nom, prenom`, [req.user.id]);
+  // + salariés de l'annuaire AD sans compte local (ajout par email)
+  const ldap = require('../ldap');
+  const adUsers = await ldap.listAdUsers();
+  const localEmails = new Set((await db.all('SELECT email FROM users WHERE actif=1')).map((u) => u.email.toLowerCase()));
+  const adOnly = adUsers.filter((a) => !localEmails.has(a.email))
+    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom }));
+  res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions, candidats, adOnly, adEnabled: await ldap.configured() });
+});
+
+// ---------- Gérer mon équipe : ajouter / retirer un salarié ----------
+router.post('/equipe/ajouter', async (req, res) => {
+  try {
+    let userId = req.body.user_id ? parseInt(req.body.user_id, 10) : null;
+    if (!userId && req.body.email) {
+      const email = String(req.body.email).trim().toLowerCase();
+      const ex = await db.get('SELECT id FROM users WHERE email=?', [email]);
+      if (ex) userId = ex.id;
+      else {
+        const crypto = require('crypto');
+        const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
+        const salt = crypto.randomBytes(16).toString('hex');
+        const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
+        const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, manager_id) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
+          [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', ad.etablissement || null, req.user.id]);
+        userId = r.lastID;
+      }
+    }
+    if (userId) await db.run('UPDATE users SET manager_id=? WHERE id=? AND actif=1', [req.user.id, userId]);
+  } catch (e) { /* ignore */ }
+  res.redirect('/portail/manager/');
+});
+
+router.post('/equipe/:id/retirer', async (req, res) => {
+  await db.run('UPDATE users SET manager_id=NULL WHERE id=? AND manager_id=?', [req.params.id, req.user.id]);
+  res.redirect('/portail/manager/');
 });
 
 // ---------- Traiter un vœu ----------

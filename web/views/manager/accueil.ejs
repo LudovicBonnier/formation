@@ -32,13 +32,59 @@
 
 <h2>👥 Mon équipe (<%= equipe.length %>)</h2>
 <table class="table">
-  <thead><tr><th>Nom</th><th>Email</th><th>Plateforme</th><th>Établissement</th></tr></thead>
+  <thead><tr><th>Nom</th><th>Email</th><th>Pôle</th><th>Plateforme</th><th>Établissement</th><th></th></tr></thead>
   <tbody>
   <% equipe.forEach(u => { %>
-    <tr><td><%= u.prenom %> <%= u.nom %></td><td><%= u.email %></td><td><%= u.plateforme || '' %></td><td><%= u.etablissement || '' %></td></tr>
+    <tr><td><%= u.prenom %> <%= u.nom %></td><td><%= u.email %></td><td><%= u.pole || '—' %></td><td><%= u.plateforme || '' %></td><td><%= u.etablissement || '' %></td>
+      <td><% if (u.role !== 'manager' && u.role !== 'admin' && u.role !== 'backoffice') { %>
+        <form method="post" action="/portail/manager/equipe/<%= u.id %>/retirer" class="inline-form" onsubmit="return confirm('Retirer <%= u.prenom %> <%= u.nom %> de votre équipe ?')">
+          <button class="btn btn-small btn-danger">retirer</button>
+        </form><% } %></td></tr>
   <% }) %>
   </tbody>
 </table>
+
+<h3>➕ Ajouter un salarié à mon équipe</h3>
+<form method="post" action="/portail/manager/equipe/ajouter" class="card form inline-form" style="flex-wrap:wrap">
+  <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, email, pôle…)" autocomplete="off" style="min-width:240px">
+  <select name="user_id" id="cand-select" style="max-width:440px">
+    <option value="">— choisir un salarié —</option>
+    <% candidats.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.pole||'')).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)<%= u.pole ? ' — '+u.pole : '' %></option><% }) %>
+    <% if (locals.adOnly && adOnly.length) { %>
+    <optgroup label="Annuaire AD (<%= adOnly.length %>)">
+      <% adOnly.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)</option><% }) %>
+    </optgroup>
+    <% } %>
+  </select>
+  <input type="hidden" name="email" id="cand-email">
+  <button class="btn btn-primary" type="submit">Ajouter à mon équipe</button>
+  <% if (!locals.adEnabled) { %><span class="muted">annuaire AD non configuré</span><% } %>
+</form>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const filter = document.getElementById('cand-filter');
+  const select = document.getElementById('cand-select');
+  const hidden = document.getElementById('cand-email');
+  if (!filter || !select) return;
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    let n = 0;
+    select.querySelectorAll('option[data-search]').forEach((o) => {
+      const show = !q || o.dataset.search.includes(q);
+      o.style.display = show ? '' : 'none';
+      if (show) n++;
+    });
+    select.querySelectorAll('optgroup').forEach((g) => {
+      g.style.display = Array.from(g.querySelectorAll('option[data-search]')).some((o) => o.style.display !== 'none') ? '' : 'none';
+    });
+    filter.placeholder = '🔍 Filtrer… (' + n + ')';
+  });
+  select.addEventListener('change', () => {
+    const opt = select.selectedOptions[0];
+    hidden.value = opt && opt.dataset.email ? opt.dataset.email : '';
+  });
+});
+</script>
 
 <h2>🗓️ Sessions ouvertes — inscrire mon équipe</h2>
 <table class="table">
