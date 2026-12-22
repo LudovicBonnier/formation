@@ -209,8 +209,8 @@ router.get('/users/new', async (req, res) => {
 router.post('/users', async (req, res) => {
   const b = req.body;
   const pwd = b.password || crypto.randomBytes(8).toString('hex');
-  await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, etablissement) VALUES (?,?,?,?,?,?,?,?)`,
-    [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.etablissement]);
+  await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, pole, etablissement) VALUES (?,?,?,?,?,?,?,?,?)`,
+    [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement]);
   res.redirect('/bo/users');
 });
 
@@ -224,11 +224,11 @@ router.get('/users/:id/edit', async (req, res) => {
 router.post('/users/:id', async (req, res) => {
   const b = req.body;
   if (b.password) {
-    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, etablissement=?, actif=?, password_hash=? WHERE id=?`,
-      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.etablissement, b.actif ? 1 : 0, hashPassword(b.password), req.params.id]);
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, password_hash=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, hashPassword(b.password), req.params.id]);
   } else {
-    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, etablissement=?, actif=? WHERE id=?`,
-      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.etablissement, b.actif ? 1 : 0, req.params.id]);
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, req.params.id]);
   }
   res.redirect('/bo/users');
 });

@@ -25,6 +25,7 @@
   </div>
   <div class="form-row">
     <label>Plateforme<input name="plateforme" value="<%= u.plateforme || '' %>"></label>
+    <label>Pôle (groupe AD GU-POLE-*)<input name="pole" value="<%= u.pole || '' %>" placeholder="ex. STEPHANOIS"></label>
     <label>Établissement<input name="etablissement" value="<%= u.etablissement || '' %>"></label>
   </div>
   <% if (u.id) { %><label><input type="checkbox" name="actif" value="1" <%= u.actif ? 'checked' : '' %>> compte actif</label><% } %>

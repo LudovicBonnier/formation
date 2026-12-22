@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
   role          ENUM('salarie','manager','formateur','backoffice','admin') NOT NULL DEFAULT 'salarie',
   manager_id    INT NULL REFERENCES users(id),
   plateforme    VARCHAR(100),
+  pole          VARCHAR(100),
   etablissement VARCHAR(100),
   actif         TINYINT(1) NOT NULL DEFAULT 1,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

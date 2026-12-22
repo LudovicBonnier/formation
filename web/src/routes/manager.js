@@ -14,7 +14,7 @@ router.use((req, res, next) => {
 
 // ---------- Accueil manager ----------
 router.get('/', async (req, res) => {
-  const equipe = await db.all(`SELECT id, nom, prenom, email, plateforme, etablissement, role FROM users WHERE manager_id=? AND actif=1 ORDER BY nom, prenom`, [req.user.id]);
+  const equipe = await db.all(`SELECT id, nom, prenom, email, plateforme, pole, etablissement, role FROM users WHERE (manager_id=? OR pole=?) AND actif=1 ORDER BY nom, prenom`, [req.user.id, req.user.pole || '']);
   const voeux = await db.all(`SELECT v.*, u.nom, u.prenom, u.email, f.titre AS formation_titre, s.date_debut, t.nom AS traite_nom, t.prenom AS traite_prenom
     FROM voeux v JOIN users u ON u.id=v.user_id LEFT JOIN formations f ON f.id=v.formation_id LEFT JOIN sessions s ON s.id=v.session_id LEFT JOIN users t ON t.id=v.traite_par
     WHERE u.manager_id=? ORDER BY (v.statut='en_attente') DESC, v.created_at DESC`, [req.user.id]);
@@ -42,17 +42,31 @@ router.post('/voeux/:id/traiter', async (req, res) => {
 router.get('/sessions/:id', async (req, res) => {
   const s = await db.get(`SELECT s.*, f.titre AS formation_titre FROM sessions s JOIN formations f ON f.id=s.formation_id WHERE s.id=?`, [req.params.id]);
   if (!s) return res.status(404).render('error', { code: 404, message: 'Session introuvable' });
-  const inscrits = await db.all(`SELECT i.id AS inscription_id, i.statut, u.id AS user_id, u.nom, u.prenom, u.email
+  const inscrits = await db.all(`SELECT i.id AS inscription_id, i.statut, u.id AS user_id, u.nom, u.prenom, u.email, u.pole
     FROM inscriptions i JOIN users u ON u.id=i.user_id WHERE i.session_id=? ORDER BY u.nom`, [s.id]);
-  const equipe = await db.all(`SELECT id, nom, prenom, email, plateforme FROM users WHERE manager_id=? AND actif=1 AND id NOT IN (SELECT user_id FROM inscriptions WHERE session_id=? AND statut='inscrite') ORDER BY nom, prenom`, [req.user.id, s.id]);
+  const monPole = req.user.pole || null;
+  // Par défaut : uniquement les salariés du même pôle (groupe AD GU-POLE-*) que le manager,
+  // plus les membres rattachés manager_id (équipe historique).
+  const equipe = await db.all(`SELECT id, nom, prenom, email, plateforme, pole FROM users
+    WHERE actif=1 AND id NOT IN (SELECT user_id FROM inscriptions WHERE session_id=? AND statut='inscrite')
+      AND (pole = ? OR manager_id = ?) ORDER BY nom, prenom`, [s.id, monPole, req.user.id]);
+  // « Autres salariés » : tous les autres actifs non inscrits (affichés via le bouton dédié)
+  const autres = await db.all(`SELECT id, nom, prenom, email, plateforme, pole FROM users
+    WHERE actif=1 AND id NOT IN (SELECT user_id FROM inscriptions WHERE session_id=? AND statut='inscrite')
+      AND NOT (pole = ? OR manager_id = ?) ORDER BY nom, prenom`, [s.id, monPole, req.user.id]);
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
-  res.render('manager/session-detail', { titre: 'Session #' + s.id, s, inscrits, equipe, taux });
+  res.render('manager/session-detail', { titre: 'Session #' + s.id, s, inscrits, equipe, autres, monPole, taux });
 });
 
 router.post('/sessions/:id/inscrire', async (req, res) => {
-  const membre = await db.get('SELECT id FROM users WHERE id=? AND manager_id=? AND actif=1', [req.body.user_id, req.user.id]);
-  if (!membre && !['backoffice', 'admin'].includes(req.user.role)) {
-    return res.status(403).render('error', { code: 403, message: 'Cet utilisateur n\'est pas dans votre équipe.' });
+  // Autorisé si : membre de l'équipe (manager_id) OU même pôle (GU-POLE-*) que le manager,
+  // OU tout salarié actif si le manager a explicitement ouvert « Autres salariés » (autres=1).
+  const cible = await db.get('SELECT id, manager_id, pole FROM users WHERE id=? AND actif=1', [req.body.user_id]);
+  const ok = cible && ['backoffice', 'admin'].includes(req.user.role)
+    || cible && (cible.manager_id === req.user.id || (req.user.pole && cible.pole === req.user.pole))
+    || cible && req.body.autres === '1';
+  if (!ok) {
+    return res.status(403).render('error', { code: 403, message: 'Cet utilisateur n\'est ni dans votre équipe ni dans votre pôle.' });
   }
   try {
     await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, req.body.user_id, req.user.id]);

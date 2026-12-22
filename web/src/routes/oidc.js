@@ -48,6 +48,11 @@ function groupsOf(claims, claim) {
 
 // Mapping de rôles lu en base (modifiable depuis le portail admin), fallback sur l'env.
 // Précedence : admin > backoffice > formateur > manager > salarie (défaut)
+function poleFromGroups(groups) {
+  const g = (groups || []).find((x) => /^GU-POLE-/i.test(String(x)));
+  return g ? String(g).replace(/^GU-POLE-/i, '').toUpperCase() : null;
+}
+
 async function roleFromClaims(claims) {
   const settings = require('../settings');
   const claim = process.env.OIDC_ROLE_CLAIM || 'groups';
@@ -142,7 +147,8 @@ router.get('/auth/callback', async (req, res, next) => {
     // Un rôle "salarie" (défaut) ne rétrograde jamais un compte existant (ex. backoffice).
     const role = await roleFromClaims(claims);
     if (user && role !== 'salarie' && user.role !== role) {
-      await db.run('UPDATE users SET role=? WHERE id=?', [role, user.id]);
+      const pole = poleFromGroups(groups);
+      await db.run('UPDATE users SET role=?, pole=COALESCE(?, pole) WHERE id=?', [role, pole, user.id]);
       user.role = role;
       console.log(`[oidc] role de ${email} mis a jour: ${role}`);
     }
@@ -154,8 +160,8 @@ router.get('/auth/callback', async (req, res, next) => {
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = `scrypt:${salt}:${crypto.scryptSync(pwd, salt, 64).toString('hex')}`;
       const r = await db.run(
-        `INSERT INTO users (email, password_hash, nom, prenom, role, plateforme, etablissement) VALUES (?,?,?,?,?,?,?)`,
-        [email, hash, String(nom).toUpperCase(), prenom, role, claims.plateforme || null, claims.etablissement || null]
+        `INSERT INTO users (email, password_hash, nom, prenom, role, plateforme, pole, etablissement) VALUES (?,?,?,?,?,?,?,?)`,
+        [email, hash, String(nom).toUpperCase(), prenom, role, claims.plateforme || null, poleFromGroups(groups), claims.etablissement || null]
       );
       user = await db.get('SELECT * FROM users WHERE id = ?', [r.lastID]);
       console.log(`[oidc] nouvel utilisateur provisionne: ${email} (role=${role})`);

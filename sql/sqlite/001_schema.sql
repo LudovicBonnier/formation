@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
                 CHECK (role IN ('salarie','manager','formateur','backoffice','admin')),
   manager_id    INTEGER REFERENCES users(id),
   plateforme    TEXT,
+  pole          TEXT,
   etablissement TEXT,
   actif         INTEGER NOT NULL DEFAULT 1,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))

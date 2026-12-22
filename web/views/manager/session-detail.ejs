@@ -21,14 +21,55 @@
   </tbody>
 </table>
 
-<h2>+ Inscrire un membre de mon équipe</h2>
-<% if (equipe.length === 0) { %><p class="muted">Tous les membres de votre équipe sont déjà inscrits.</p><% } else { %>
-<form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form inline-form">
-  <select name="user_id" required>
-    <option value="">— choisir —</option>
-    <% equipe.forEach(u => { %><option value="<%= u.id %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)</option><% }) %>
+<h2>+ Inscrire un salarié<%= monPole ? ' — mon pôle : ' + monPole : '' %></h2>
+<% if (equipe.length === 0) { %><p class="muted">Tous les salariés de votre pôle/équipe sont déjà inscrits.</p><% } else { %>
+<form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form inline-form" style="flex-wrap:wrap">
+  <input type="search" class="user-filter" data-target="select-equipe" placeholder="🔍 Filtrer mon pôle…" autocomplete="off" style="min-width:220px">
+  <select name="user_id" id="select-equipe" required style="max-width:420px">
+    <option value="">— choisir dans mon pôle (<%= equipe.length %>) —</option>
+    <% equipe.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)</option><% }) %>
   </select>
   <button class="btn btn-primary">Inscrire à cette session</button>
 </form>
 <% } %>
+
+<p style="margin-top:10px">
+  <button type="button" id="btn-autres" class="btn">🔓 Autres salariés (<%= autres.length %>)</button>
+</p>
+<div id="zone-autres" style="display:none">
+  <form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form inline-form" style="flex-wrap:wrap">
+    <input type="hidden" name="autres" value="1">
+    <input type="search" class="user-filter" data-target="select-autres" placeholder="🔍 Filtrer tous les salariés…" autocomplete="off" style="min-width:220px">
+    <select name="user_id" id="select-autres" required style="max-width:420px">
+      <option value="">— choisir hors de mon pôle (<%= autres.length %>) —</option>
+      <% autres.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.pole||'')).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)<%= u.pole ? ' — pôle ' + u.pole : '' %></option><% }) %>
+    </select>
+    <button class="btn btn-primary">Inscrire à cette session</button>
+  </form>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('btn-autres');
+  const zone = document.getElementById('zone-autres');
+  if (btn && zone) btn.addEventListener('click', () => {
+    const open = zone.style.display !== 'none';
+    zone.style.display = open ? 'none' : 'block';
+    btn.textContent = open ? '🔓 Autres salariés' : '🔒 Masquer les autres salariés';
+  });
+  document.querySelectorAll('.user-filter').forEach((input) => {
+    const select = document.getElementById(input.dataset.target);
+    if (!select) return;
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      let n = 0;
+      select.querySelectorAll('option[data-search]').forEach((o) => {
+        const show = !q || o.dataset.search.includes(q);
+        o.style.display = show ? '' : 'none';
+        if (show) n++;
+      });
+      input.placeholder = '🔍 Filtrer… (' + n + ')';
+    });
+  });
+});
+</script>
 <%- include('../partials/footer') %>

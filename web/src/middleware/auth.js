@@ -5,7 +5,7 @@ const db = require('../db/database');
 async function loadUser(req, res, next) {
   res.locals.user = null;
   if (req.session && req.session.userId) {
-    const u = await db.get('SELECT id, email, nom, prenom, role, manager_id, plateforme, etablissement FROM users WHERE id = ? AND actif = 1', [req.session.userId]);
+    const u = await db.get('SELECT id, email, nom, prenom, role, manager_id, plateforme, pole, etablissement FROM users WHERE id = ? AND actif = 1', [req.session.userId]);
     if (u) {
       req.user = u;
       res.locals.user = u;
