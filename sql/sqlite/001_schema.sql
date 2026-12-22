@@ -131,3 +131,12 @@ CREATE TABLE IF NOT EXISTS formation_programmes (
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_formation_programmes_f ON formation_programmes(formation_id);
+
+-- Audit des prises d'identité (impersonate) par admin/back-office
+CREATE TABLE IF NOT EXISTS impersonations (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id    INTEGER NOT NULL REFERENCES users(id),
+  target_email TEXT NOT NULL,
+  started_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  ended_at    TEXT
+);

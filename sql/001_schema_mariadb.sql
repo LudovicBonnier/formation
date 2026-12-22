@@ -134,3 +134,12 @@ CREATE TABLE IF NOT EXISTS formation_programmes (
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_formation_programmes_f ON formation_programmes(formation_id);
+
+-- Audit des prises d'identité (impersonate) par admin/back-office
+CREATE TABLE IF NOT EXISTS impersonations (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  admin_id    INT NOT NULL REFERENCES users(id),
+  target_email VARCHAR(255) NOT NULL,
+  started_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ended_at    TIMESTAMP NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

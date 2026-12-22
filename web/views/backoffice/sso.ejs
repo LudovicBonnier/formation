@@ -1,6 +1,10 @@
 <%- include('../partials/head', { titre }) %>
 <%- include('../partials/header') %>
 <h1>🎖️ <%= titre %></h1>
+<p class="inline-form" style="gap:8px">
+  <a class="btn btn-small btn-primary" href="/bo/parametres/sso">🎖️ Attribution des habilitations</a>
+  <a class="btn btn-small" href="/bo/parametres/impersonate">🕵️ Prendre l'identité d'un utilisateur</a>
+</p>
 <% if (!oidcEnabled) { %><div class="alert alert-error">SSO non configuré côté serveur (OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET dans le .env de S-ORDO).</div><% } %>
 <% if (saved) { %><div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✅ Enregistré — actif à la prochaine connexion SSO.</div><% } %>
 

@@ -293,6 +293,52 @@ router.post('/parametres/sso', requireAdmin, async (req, res) => {
   res.redirect('/bo/parametres/sso?saved=1');
 });
 
+// ---------- Prise d'identité (impersonate, façon GLPI « personnifier ») ----------
+router.get('/parametres/impersonate', async (req, res) => {
+  const ldap = require('../ldap');
+  const adUsers = await ldap.listAdUsers();
+  const email = String(req.query.email || '').toLowerCase();
+  let profil = null;
+  if (email) {
+    const ad = adUsers.find((a) => a.email === email);
+    const local = await db.get('SELECT id, email, nom, prenom, role, pole, plateforme, etablissement, actif, created_at FROM users WHERE email=?', [email]);
+    profil = { ad, local, email };
+  }
+  const groupes = ldap.groupByService(adUsers);
+  const historique = await db.all(`SELECT i.*, a.nom AS admin_nom, a.prenom AS admin_prenom
+    FROM impersonations i JOIN users a ON a.id=i.admin_id ORDER BY i.id DESC LIMIT 20`);
+  res.render('backoffice/impersonate', {
+    titre: 'Prendre l\'identité d\'un utilisateur',
+    groupes, profil, historique,
+    adEnabled: await ldap.configured(),
+    isAdmin: req.user.role === 'admin',
+  });
+});
+
+router.post('/parametres/impersonate', async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!email) return res.redirect('/bo/parametres/impersonate');
+  let target = await db.get('SELECT id, actif FROM users WHERE email=?', [email]);
+  if (!target) {
+    // compte créé à la volée depuis l'annuaire AD (comme à l'inscription)
+    const crypto = require('crypto');
+    const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email);
+    if (!ad) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable dans l\'annuaire AD.' });
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
+    const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, pole) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
+      [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null), ad.pole || null]);
+    target = { id: r.lastID, actif: 1 };
+  }
+  if (!target.actif) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable ou désactivé.' });
+  if (target.id === req.user.id) return res.redirect('/bo/parametres/impersonate');
+  req.session.impersonateEmail = email;
+  const r = await db.run('INSERT INTO impersonations (admin_id, target_email) VALUES (?,?)', [req.user.id, email]);
+  req.session.impersonationId = r.lastID;
+  console.log(`[impersonate] ${req.user.email} prend l'identité de ${email}`);
+  res.redirect('/');
+});
+
 // Test de la connexion LDAP (annuaire AD) avec la config enregistrée
 router.get('/parametres/sso/test-ldap', requireAdmin, async (req, res) => {
   const ldap = require('../ldap');

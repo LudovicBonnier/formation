@@ -1,0 +1,76 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🕵️ <%= titre %></h1>
+
+<p class="inline-form" style="gap:8px">
+  <% if (locals.isAdmin) { %><a class="btn btn-small" href="/bo/parametres/sso">🎖️ Attribution des habilitations</a><% } %>
+  <a class="btn btn-small btn-primary" href="/bo/parametres/impersonate">🕵️ Prendre l'identité</a>
+</p>
+
+<% if (!adEnabled) { %><div class="alert alert-error">Annuaire AD non configuré — voir le paramétrage (section LDAP).</div><% } %>
+
+<h2>Choisir un utilisateur de l'annuaire AD</h2>
+<form method="get" action="/bo/parametres/impersonate" class="card form" style="max-width:720px">
+  <input type="search" id="ad-filter" placeholder="🔍 Filtrer (nom, prénom, matricule, service, email…)" autocomplete="off" style="width:100%;margin-bottom:8px">
+  <select name="email" id="ad-select" size="12" style="width:100%" onchange="this.form.submit()">
+    <option value="">— sélectionner un utilisateur —</option>
+    <% groupes.forEach(g => { %>
+    <optgroup label="<%= g.service %> (<%= g.users.length %>)">
+      <% g.users.forEach(u => { %><option value="<%= u.email %>" <%= profil && profil.email === u.email ? 'selected' : '' %> data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %> &lt;<%= u.email %>&gt;</option><% }) %>
+    </optgroup>
+    <% }) %>
+  </select>
+  <p class="muted">La sélection affiche le profil ci-dessous.</p>
+</form>
+
+<% if (profil && profil.ad) { %>
+<div class="card" style="max-width:720px;margin-top:14px">
+  <h2 style="margin-top:0">👤 <%= profil.ad.nom %> <%= profil.ad.prenom %></h2>
+  <table class="table">
+    <tr><th>Email</th><td><%= profil.ad.email %></td></tr>
+    <tr><th>Matricule</th><td><%= profil.ad.matricule || '—' %></td></tr>
+    <tr><th>Service (AD)</th><td><%= profil.ad.service || '—' %></td></tr>
+    <tr><th>Pôle (AD)</th><td><%= profil.ad.pole || '—' %></td></tr>
+    <tr><th>Établissement</th><td><%= profil.ad.etablissement || '—' %></td></tr>
+    <tr><th>Compte portail</th><td>
+      <% if (profil.local) { %>✅ existe — rôle <strong><%= profil.local.role %></strong>, pôle <%= profil.local.pole || '—' %>, actif <%= profil.local.actif ? 'oui' : 'non' %><% } else { %><span class="muted">pas encore de compte (créé au premier SSO ou à l'inscription)</span><% } %>
+    </td></tr>
+  </table>
+  <form method="post" action="/bo/parametres/impersonate" onsubmit="return confirm('Prendre l\'identité de <%= profil.ad.prenom %> <%= profil.ad.nom %> ?')">
+    <input type="hidden" name="email" value="<%= profil.ad.email %>">
+    <button class="btn btn-danger" type="submit">🕵️ Prendre l'identité de <%= profil.ad.prenom %> <%= profil.ad.nom %></button>
+  </form>
+</div>
+<% } %>
+
+<h2 style="margin-top:24px">🧾 Historique des prises d'identité</h2>
+<% if (!historique.length) { %><p class="muted">Aucune.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Début</th><th>Admin / BO</th><th>Utilisateur</th><th>Fin</th></tr></thead>
+  <tbody><% historique.forEach(h => { %>
+    <tr><td><%= h.started_at %></td><td><%= h.admin_prenom %> <%= h.admin_nom %></td><td><%= h.target_email %></td><td><%= h.ended_at || '— (en cours)' %></td></tr>
+  <% }) %></tbody>
+</table>
+<% } %>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const f = document.getElementById('ad-filter');
+  const s = document.getElementById('ad-select');
+  if (!f || !s) return;
+  f.addEventListener('input', () => {
+    const q = f.value.trim().toLowerCase();
+    let n = 0;
+    s.querySelectorAll('option[data-search]').forEach((o) => {
+      const show = !q || o.dataset.search.includes(q);
+      o.style.display = show ? '' : 'none';
+      if (show) n++;
+    });
+    s.querySelectorAll('optgroup').forEach((g) => {
+      g.style.display = Array.from(g.querySelectorAll('option[data-search]')).some((o) => o.style.display !== 'none') ? '' : 'none';
+    });
+    f.placeholder = '🔍 Filtrer… (' + n + ' utilisateur(s))';
+  });
+});
+</script>
+<%- include('../partials/footer') %>

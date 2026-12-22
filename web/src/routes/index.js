@@ -25,4 +25,16 @@ router.use('/portail/formateur', require('./formateur'));
 // Pages legales publiques (sans connexion)
 router.use('/legal', require('./legal'));
 
+// Arrêt de la prise d'identité : accessible même en étant "personnifié" (pas de contrôle de rôle)
+router.post('/impersonate/stop', requireAuth, async (req, res) => {
+  const db = require('../db/database');
+  if (req.session.impersonationId) {
+    await db.run('UPDATE impersonations SET ended_at=CURRENT_TIMESTAMP WHERE id=?', [req.session.impersonationId]);
+    delete req.session.impersonationId;
+  }
+  delete req.session.impersonateEmail;
+  console.log(`[impersonate] arrêt de la prise d'identité (cible: ${req.user ? req.user.email : '?'})`);
+  res.redirect('/');
+});
+
 module.exports = router;

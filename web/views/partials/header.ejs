@@ -3,6 +3,14 @@
   <img class="mobile-logo" src="/img/logo-adapei.png?v=<%= appVersion %>" alt="ADAPEI 42">
   <span class="mobile-brand">Formation ADAPEI 42</span>
 </div>
+<% if (locals.impersonator) { %>
+<div class="impersonate-banner">
+  🕵️ Vous prenez l'identité de <strong><%= user.prenom %> <%= user.nom %></strong> (<%= user.email %>) — session initiée par <%= impersonator.prenom %> <%= impersonator.nom %>.
+  <form method="post" action="/impersonate/stop" class="inline-form" style="margin-left:12px">
+    <button class="btn btn-small" type="submit" style="background:#fff;color:#b91c1c;border:none;font-weight:700">✖ Arrêter de prendre l'identité</button>
+  </form>
+</div>
+<% } %>
 <div class="layout">
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-head">
@@ -22,7 +30,7 @@
     <% if (user.role === 'formateur' || user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/formateur/" title="Émargement"><span class="ic">🖊️</span><span class="lbl">Émargement</span></a><% } %>
   </nav>
   <div class="sidebar-foot">
-    <% if (user.role === 'admin') { %><a href="/bo/parametres/sso" title="Paramétrage" class="side-settings"><span class="ic">⚙️</span><span class="lbl">Paramétrage</span></a><% } %>
+    <% if (user.role === 'admin' || user.role === 'backoffice') { %><a href="<%= user.role === 'admin' ? '/bo/parametres/sso' : '/bo/parametres/impersonate' %>" title="Paramétrage" class="side-settings"><span class="ic">⚙️</span><span class="lbl">Paramétrage</span></a><% } %>
     <div class="whoami" title="<%= user.prenom %> <%= user.nom %> (<%= user.role %>)">
       <span class="ic">👤</span><span class="lbl"><%= user.prenom %> <%= user.nom %><br><em><%= user.role %></em></span>
     </div>
