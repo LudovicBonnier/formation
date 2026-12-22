@@ -23,16 +23,11 @@ router.get('/', async (req, res) => {
       CASE WHEN s.places_max>0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
     FROM sessions s JOIN formations f ON f.id=s.formation_id
     WHERE s.statut IN ('planifiee','ouverte') ORDER BY s.date_debut LIMIT 30`);
-  // Candidats à rattacher à mon équipe : comptes actifs sans manager (ou autre manager)
-  const candidats = await db.all(`SELECT id, nom, prenom, email, pole, plateforme FROM users
-    WHERE actif=1 AND (manager_id IS NULL OR manager_id<>?) ORDER BY nom, prenom`, [req.user.id]);
-  // + salariés de l'annuaire AD sans compte local (ajout par email)
+  // Candidats à rattacher : annuaire AD uniquement (groupés par Service)
   const ldap = require('../ldap');
   const adUsers = await ldap.listAdUsers();
-  const localEmails = new Set((await db.all('SELECT email FROM users WHERE actif=1')).map((u) => u.email.toLowerCase()));
-  const adOnly = adUsers.filter((a) => !localEmails.has(a.email))
-    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service }));
-  res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions, candidats, adOnly, adGroups: ldap.groupByService(adOnly), adEnabled: await ldap.configured() });
+  const adOnly = adUsers.map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service, pole: a.pole }));
+  res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions, adGroups: ldap.groupByService(adOnly), adEnabled: await ldap.configured() });
 });
 
 // ---------- Gérer mon équipe : ajouter / retirer un salarié ----------
@@ -84,17 +79,22 @@ router.get('/sessions/:id', async (req, res) => {
   const inscrits = await db.all(`SELECT i.id AS inscription_id, i.statut, u.id AS user_id, u.nom, u.prenom, u.email, u.pole
     FROM inscriptions i JOIN users u ON u.id=i.user_id WHERE i.session_id=? ORDER BY u.nom`, [s.id]);
   const monPole = req.user.pole || null;
-  // Par défaut : uniquement les salariés du même pôle (groupe AD GU-POLE-*) que le manager,
-  // plus les membres rattachés manager_id (équipe historique).
-  const equipe = await db.all(`SELECT id, nom, prenom, email, plateforme, pole FROM users
-    WHERE actif=1 AND id NOT IN (SELECT user_id FROM inscriptions WHERE session_id=? AND statut='inscrite')
-      AND (pole = ? OR manager_id = ?) ORDER BY nom, prenom`, [s.id, monPole, req.user.id]);
-  // « Autres salariés » : tous les autres actifs non inscrits (affichés via le bouton dédié)
-  const autres = await db.all(`SELECT id, nom, prenom, email, plateforme, pole FROM users
-    WHERE actif=1 AND id NOT IN (SELECT user_id FROM inscriptions WHERE session_id=? AND statut='inscrite')
-      AND NOT (pole = ? OR manager_id = ?) ORDER BY nom, prenom`, [s.id, monPole, req.user.id]);
+  // Listes 100 % annuaire AD : par défaut uniquement le même pôle (GU-POLE-*) que le manager,
+  // non encore inscrits à cette session (par email).
+  const ldap = require('../ldap');
+  const adUsers = await ldap.listAdUsers();
+  const inscritEmails = new Set(inscrits.filter((i) => i.statut === 'inscrite').map((i) => i.email.toLowerCase()));
+  const dispo = adUsers.filter((a) => !inscritEmails.has(a.email));
+  const equipe = dispo.filter((a) => monPole && a.pole === monPole);
+  const autres = dispo.filter((a) => !monPole || a.pole !== monPole);
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
-  res.render('manager/session-detail', { titre: 'Session #' + s.id, s, inscrits, equipe, autres, monPole, taux });
+  res.render('manager/session-detail', {
+    titre: 'Session #' + s.id, s, inscrits, monPole, taux,
+    equipe, autres,
+    equipeGroups: ldap.groupByService(equipe),
+    autresGroups: ldap.groupByService(autres),
+    adEnabled: await ldap.configured(),
+  });
 });
 
 router.post('/sessions/:id/inscrire', async (req, res) => {
@@ -122,7 +122,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
       const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
-      const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?, 'salarie', 1, ?)`,
+      const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?,?,'salarie',1,?)`,
         [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null)]);
       u = { id: r.lastID };
     }

@@ -31,6 +31,7 @@ async function getConfig() {
     filter: (await g('ldap_user_filter', 'LDAP_USER_FILTER')) ||
       '(&(objectClass=user)(objectCategory=person)(mail=*)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))',
     groupPrefix: (await g('ldap_group_prefix', 'LDAP_GROUP_PREFIX')) || 'GU-',
+    emailDomain: (await g('ldap_email_domain', 'LDAP_EMAIL_DOMAIN')) || 'adapei42.fr',
     sizeLimit: parseInt((await g('ldap_search_size', 'LDAP_SEARCH_SIZE')) || '2000', 10),
   };
 }
@@ -75,7 +76,7 @@ async function listAdUsers() {
   if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
   const now = Date.now();
   if (cache.users.length && now - cache.at < CACHE_TTL_MS) return cache.users;
-  const attrs = ['mail', 'sn', 'givenName', 'department', 'company', 'title', 'telephoneNumber', 'employeeID'];
+  const attrs = ['mail', 'sn', 'givenName', 'department', 'company', 'title', 'telephoneNumber', 'employeeID', 'memberOf'];
   const client = new Client({
     url: cfg.url,
     timeout: 8000,
@@ -94,16 +95,23 @@ async function listAdUsers() {
     });
     const users = searchEntries
       .filter((e) => e.mail)
-      .map((e) => ({
-        email: String(e.mail).toLowerCase(),
-        nom: String(e.sn || '').toUpperCase(),
-        prenom: String(e.givenName || ''),
-        service: String(e.department || ''),          // attribut AD « Service »
-        etablissement: String(e.company || ''),
-        fonction: String(e.title || ''),
-        matricule: String(e.employeeID || ''),        // attribut AD « matricule »
-      }))
+      .map((e) => {
+        const groups = Array.isArray(e.memberOf) ? e.memberOf : (e.memberOf ? [e.memberOf] : []);
+        const gPole = groups.find((x) => /^CN=GU-POLE-/i.test(String(x)));
+        return {
+          email: String(e.mail).toLowerCase(),
+          nom: String(e.sn || '').toUpperCase(),
+          prenom: String(e.givenName || ''),
+          service: String(e.department || ''),          // attribut AD « Service »
+          etablissement: String(e.company || ''),
+          fonction: String(e.title || ''),
+          matricule: String(e.employeeID || ''),        // attribut AD « matricule »
+          pole: gPole ? String(gPole).replace(/^CN=GU-POLE-/i, '').split(',')[0].toUpperCase() : '',
+        };
+      })
       .filter((u) => u.email.includes('@'))
+      // ne garder que les vrais salariés du domaine (évite les contacts externes type abicom.fr)
+      .filter((u) => !cfg.emailDomain || u.email.endsWith('@' + cfg.emailDomain.toLowerCase()))
       // tri alphabétique : NOM, puis Prénom, puis matricule
       .sort((a, b) =>
         a.nom.localeCompare(b.nom, 'fr') ||

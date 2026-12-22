@@ -47,22 +47,16 @@
 <h3>➕ Ajouter un salarié à mon équipe</h3>
 <form method="post" action="/portail/manager/equipe/ajouter" class="card form" data-multi>
   <div class="inline-form" style="flex-wrap:wrap">
-    <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, email, pôle, matricule…)" autocomplete="off" style="min-width:240px">
-    <button type="button" class="btn btn-small sel-all" data-target="cand-select">☑ tout sélectionner (filtrés)</button>
+    <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, pôle, matricule…)" autocomplete="off" style="min-width:240px">
     <span class="muted">maintenez Ctrl/Cmd pour choisir plusieurs salariés</span>
   </div>
-  <select name="user_id" id="cand-select" multiple size="10" style="width:100%;max-width:640px;margin-top:6px">
-    <% candidats.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.pole||'')).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)<%= u.pole ? ' — '+u.pole : '' %></option><% }) %>
+  <select id="cand-select" multiple size="10" required style="width:100%;max-width:640px;margin-top:6px">
     <% if (locals.adGroups && adGroups.length) { %>
       <% adGroups.forEach(g => { %>
-      <optgroup label="Annuaire AD — <%= g.service %> (<%= g.users.length %>)">
-        <% g.users.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.matricule||'')+' '+g.service).toLowerCase() %>"><%= u.prenom %> <%= u.nom %><%= u.matricule ? ' — mat. '+u.matricule : '' %></option><% }) %>
+      <optgroup label="<%= g.service %> (<%= g.users.length %>)">
+        <% g.users.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %></option><% }) %>
       </optgroup>
       <% }) %>
-    <% } else if (locals.adOnly && adOnly.length) { %>
-    <optgroup label="Annuaire AD (<%= adOnly.length %>)">
-      <% adOnly.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.matricule||'')).toLowerCase() %>"><%= u.prenom %> <%= u.nom %><%= u.matricule ? ' — mat. '+u.matricule : '' %></option><% }) %>
-    </optgroup>
     <% } %>
   </select>
   <input type="hidden" name="emails" class="emails-out">
@@ -86,13 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
       g.style.display = Array.from(g.querySelectorAll('option[data-search]')).some((o) => o.style.display !== 'none') ? '' : 'none';
     });
     filter.placeholder = '🔍 Filtrer… (' + n + ')';
-  });
-  document.querySelectorAll('.sel-all').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const sel = document.getElementById(btn.dataset.target);
-      if (!sel) return;
-      sel.querySelectorAll('option[data-search]').forEach((o) => { o.selected = o.style.display !== 'none'; });
-    });
   });
   const form = document.querySelector('form[data-multi]');
   if (form) form.addEventListener('submit', () => {
