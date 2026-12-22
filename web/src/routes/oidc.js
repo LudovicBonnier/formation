@@ -50,7 +50,7 @@ function groupsOf(claims, claim) {
 // Précedence : admin > backoffice > formateur > manager > salarie (défaut)
 async function roleFromClaims(claims) {
   const settings = require('../settings');
-  const claim = (await settings.get('oidc_role_claim')) || process.env.OIDC_ROLE_CLAIM || 'groups';
+  const claim = process.env.OIDC_ROLE_CLAIM || 'groups';
   const groups = groupsOf(claims, claim);
   const pick = async (key, envVar) =>
     String((await settings.get(key)) || process.env[envVar] || '').split('|').map((s) => s.trim()).filter(Boolean);
@@ -127,7 +127,7 @@ router.get('/auth/callback', async (req, res, next) => {
       const userinfo = await client.userinfo(tokenset);
       claims = { ...claims, ...userinfo };
     } catch (e) { console.error('[oidc] userinfo en echec:', e.message); }
-    const claimName = (await require('../settings').get('oidc_role_claim')) || process.env.OIDC_ROLE_CLAIM || 'groups';
+    const claimName = process.env.OIDC_ROLE_CLAIM || 'groups';
     const groups = groupsOf(claims, claimName);
     console.log(`[oidc] claims reçus pour ${claims.email}: ${claimName}=${JSON.stringify(groups)}`);
     await recordGroups(groups).catch(() => {});

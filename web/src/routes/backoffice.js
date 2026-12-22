@@ -238,7 +238,6 @@ router.get('/parametres/sso', requireAdmin, async (req, res) => {
 router.post('/parametres/sso', requireAdmin, async (req, res) => {
   const settings = require('../settings');
   const b = req.body;
-  await settings.set('oidc_role_claim', (b.oidc_role_claim || 'groups').trim());
   // chaque profil : sélection multiple (tableau) + saisie manuelle éventuelle
   const merge = (sel, manuel) => {
     const list = (Array.isArray(sel) ? sel : sel ? [sel] : []).map((x) => String(x).trim()).filter(Boolean);

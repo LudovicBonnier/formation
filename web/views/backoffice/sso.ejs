@@ -9,9 +9,6 @@
   Tapez dans la zone de filtre pour afficher uniquement les groupes correspondants, puis <strong>cochez plusieurs groupes</strong>.
   Appliqué à chaque connexion SSO (création du compte + mise à jour du rôle).</p>
 
-  <label class="muted" style="font-weight:600">Claim portant les groupes
-    <input name="oidc_role_claim" value="<%= s.oidc_role_claim %>" style="max-width:200px"></label>
-
   <% const profils = [
     { key: 'admin',     label: '👑 Admin',      desc: 'accès complet + paramétrage', val: s.oidc_groups_admin },
     { key: 'formateur', label: '🖊️ Formateur',  desc: 'feuille d\'émargement de ses sessions', val: s.oidc_groups_formateur },
