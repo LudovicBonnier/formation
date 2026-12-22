@@ -50,7 +50,13 @@
   <select name="user_id" id="cand-select" style="max-width:440px">
     <option value="">— choisir un salarié —</option>
     <% candidats.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.pole||'')).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)<%= u.pole ? ' — '+u.pole : '' %></option><% }) %>
-    <% if (locals.adOnly && adOnly.length) { %>
+    <% if (locals.adGroups && adGroups.length) { %>
+      <% adGroups.forEach(g => { %>
+      <optgroup label="Annuaire AD — <%= g.service %> (<%= g.users.length %>)">
+        <% g.users.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+g.service).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)</option><% }) %>
+      </optgroup>
+      <% }) %>
+    <% } else if (locals.adOnly && adOnly.length) { %>
     <optgroup label="Annuaire AD (<%= adOnly.length %>)">
       <% adOnly.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)</option><% }) %>
     </optgroup>

@@ -146,9 +146,10 @@ router.get('/sessions/:id', async (req, res) => {
   const localByEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
   const adOnly = adUsers
     .filter((a) => !localByEmail.has(a.email))
-    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, etablissement: a.etablissement, ad: true }));
+    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, service: a.service, etablissement: a.etablissement, ad: true }));
+  const adGroups = ldap.groupByService(adOnly);
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
-  res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, adOnly, adEnabled: await ldap.configured(), taux });
+  res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, adOnly, adGroups, adEnabled: await ldap.configured(), taux });
 });
 
 router.post('/sessions/:id/statut', async (req, res) => {
@@ -177,7 +178,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
         const hash = hashPassword(crypto.randomBytes(24).toString('hex')); // mot de passe aléatoire, SSO requis
         const r = await db.run(
           `INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?,?, 'salarie', 1, ?)`,
-          [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', ad.etablissement || null]);
+          [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null)]);
         userId = r.lastID;
       }
     }

@@ -31,8 +31,8 @@ router.get('/', async (req, res) => {
   const adUsers = await ldap.listAdUsers();
   const localEmails = new Set((await db.all('SELECT email FROM users WHERE actif=1')).map((u) => u.email.toLowerCase()));
   const adOnly = adUsers.filter((a) => !localEmails.has(a.email))
-    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom }));
-  res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions, candidats, adOnly, adEnabled: await ldap.configured() });
+    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, service: a.service }));
+  res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions, candidats, adOnly, adGroups: ldap.groupByService(adOnly), adEnabled: await ldap.configured() });
 });
 
 // ---------- Gérer mon équipe : ajouter / retirer un salarié ----------
@@ -49,7 +49,7 @@ router.post('/equipe/ajouter', async (req, res) => {
         const salt = crypto.randomBytes(16).toString('hex');
         const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
         const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, manager_id) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
-          [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', ad.etablissement || null, req.user.id]);
+          [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null), req.user.id]);
         userId = r.lastID;
       }
     }

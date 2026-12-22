@@ -49,9 +49,15 @@
     <optgroup label="Comptes du portail" id="og-local">
       <% users.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email).toLowerCase() %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
     </optgroup>
-    <% if (locals.adOnly && adOnly.length) { %>
+    <% if (locals.adGroups && adGroups.length) { %>
+      <% adGroups.forEach(g => { %>
+      <optgroup label="Annuaire AD — <%= g.service %> (<%= g.users.length %>)">
+        <% g.users.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
+      </optgroup>
+      <% }) %>
+    <% } else if (locals.adOnly && adOnly.length) { %>
     <optgroup label="Annuaire AD (<%= adOnly.length %>)" id="og-ad">
-      <% adOnly.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.etablissement||'')).toLowerCase() %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
+      <% adOnly.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email).toLowerCase() %>"><%= u.nom %> <%= u.prenom %> (<%= u.email %>)</option><% }) %>
     </optgroup>
     <% } %>
   </select>

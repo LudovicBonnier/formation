@@ -98,7 +98,8 @@ async function listAdUsers() {
         email: String(e.mail).toLowerCase(),
         nom: String(e.sn || '').toUpperCase(),
         prenom: String(e.givenName || ''),
-        etablissement: String(e.company || e.department || ''),
+        service: String(e.department || ''),          // attribut AD « Service »
+        etablissement: String(e.company || ''),
         fonction: String(e.title || ''),
       }))
       .filter((u) => u.email.includes('@'))
@@ -151,4 +152,17 @@ async function probe() {
   }
 }
 
-module.exports = { configured, listAdUsers, invalidateCache, getConfig, probe, explainLdapError };
+// Regroupe les utilisateurs AD par « Service » (tri alphabétique des services)
+function groupByService(users) {
+  const map = new Map();
+  for (const u of users) {
+    const s = u.service || '(sans service)';
+    if (!map.has(s)) map.set(s, []);
+    map.get(s).push(u);
+  }
+  return Array.from(map.entries())
+    .sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+    .map(([service, list]) => ({ service, users: list }));
+}
+
+module.exports = { configured, listAdUsers, invalidateCache, getConfig, probe, explainLdapError, groupByService };
