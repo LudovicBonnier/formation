@@ -299,7 +299,7 @@ router.get('/parametres/sso/test-ldap', requireAdmin, async (req, res) => {
     const users = await ldap.listAdUsers();
     res.render('backoffice/sso-test', { titre: 'Test annuaire AD', ok: true, message: `Connexion OK — ${users.length} salarié(s) dans l'annuaire (sonde: ${r.count} sur 5).`, count: users.length, sample: users.slice(0, 10), cfg: r.cfg });
   } catch (e) {
-    res.render('backoffice/sso-test', { titre: 'Test annuaire AD', ok: false, message: 'Échec de connexion : ' + e.message, count: 0, sample: [], cfg: { url: cfg.url, baseDn: cfg.baseDn, bindDn: cfg.bindDn } });
+    res.render('backoffice/sso-test', { titre: 'Test annuaire AD', ok: false, message: 'Échec de connexion : ' + ldap.explainLdapError(e.message), count: 0, sample: [], cfg: { url: cfg.url, baseDn: cfg.baseDn, bindDn: cfg.bindDn } });
   }
 });
 

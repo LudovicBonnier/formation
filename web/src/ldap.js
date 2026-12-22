@@ -84,6 +84,29 @@ async function listAdUsers() {
   }
 }
 
+// Traduction des erreurs AD courantes (retour 0x31, data 5xx)
+function explainLdapError(msg) {
+  const m = String(msg || '');
+  const data = (m.match(/data ([0-9a-f]+)/i) || [])[1] || '';
+  const map = {
+    '525': "le compte de service n'existe pas (vérifier le bind DN, ex. ADAPEI\\compte ou compte@adapei42.asso.fr)",
+    '52e': 'mot de passe du compte de service incorrect',
+    '52f': 'identifiants refusés par le contrôleur de domaine (mot de passe incorrect ou restriction de connexion sur le compte : compte désactivé, « doit changer son mot de passe », restriction de poste/heure)',
+    '530': 'connexion non autorisée à cette heure (restriction horaire du compte)',
+    '531': 'connexion non autorisée depuis ce serveur (restriction « Se connecter à » du compte)',
+    '532': 'le mot de passe du compte de service a expiré',
+    '533': 'le compte de service est désactivé',
+    '701': 'le compte de service a expiré',
+    '773': 'le compte doit changer son mot de passe à la prochaine ouverture de session',
+  };
+  let out = m;
+  if (map[data]) out += ` — ${map[data]}`;
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|certificate|self[- ]signed/i.test(m)) {
+    out += ' — hôte/certificat injoignable : vérifier l\'URL (ldaps://…:636), le pare-feu et que le certificat du DC est accepté (rejectUnauthorized désactivé côté app)';
+  }
+  return out;
+}
+
 // Sonde de connexion (ne cache pas l'erreur) pour la page de test admin
 async function probe() {
   const cfg = await getConfig();
@@ -98,4 +121,4 @@ async function probe() {
   }
 }
 
-module.exports = { configured, listAdUsers, invalidateCache, getConfig, probe };
+module.exports = { configured, listAdUsers, invalidateCache, getConfig, probe, explainLdapError };
