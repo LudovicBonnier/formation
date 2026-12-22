@@ -82,3 +82,35 @@ select[multiple] { padding: 6px; border: 1px solid var(--border); border-radius:
 select[multiple] option { padding: 4px 6px; }
 fieldset legend { font-size: 14px; }
 kbd { background: #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+
+/* --- layout sidebar repliable --- */
+.layout { display: flex; min-height: calc(100vh - 90px); }
+.sidebar {
+  width: 240px; flex-shrink: 0; background: var(--blue); color: #fff;
+  display: flex; flex-direction: column; position: sticky; top: 0;
+  height: calc(100vh - 40px); transition: width .18s ease; overflow: hidden;
+}
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px; }
+.sidebar .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.sidebar .brand em { font-weight: 400; opacity: .85; font-style: normal; font-size: 12px; }
+.sidebar-toggle { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 6px; cursor: pointer; font-size: 15px; padding: 4px 8px; }
+.side-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; flex: 1; }
+.side-nav a { color: #eaf1fb; text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.side-nav a:hover { background: var(--blue-dark); }
+.side-nav .ic { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; }
+.sidebar-foot { padding: 10px; border-top: 1px solid rgba(255,255,255,.2); }
+.sidebar-foot .whoami { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 6px; white-space: nowrap; }
+.sidebar-foot .whoami em { opacity: .8; font-style: normal; font-size: 11px; }
+.sidebar-foot .logout { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 6px; color: #fff; text-decoration: none; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.4); }
+.sidebar-foot .logout:hover { background: var(--blue-dark); }
+.btn-ghost-dark { background: transparent; }
+/* etat replie : icones seules */
+body.sidebar-collapsed .sidebar { width: 64px; }
+body.sidebar-collapsed .sidebar .lbl, body.sidebar-collapsed .brand-text { display: none; }
+body.sidebar-collapsed .side-nav a { justify-content: center; padding: 10px 0; }
+body.sidebar-collapsed .sidebar-head { justify-content: center; padding: 14px 0; }
+body.sidebar-collapsed .sidebar-foot .whoami { justify-content: center; }
+body.sidebar-collapsed .sidebar-foot .logout { justify-content: center; padding: 8px 0; }
+.container { flex: 1; max-width: none; margin: 0; padding: 24px 28px; }
+/* la page de login n'a pas de sidebar : on neutralise */
+.login-wrap ~ .footer, body:has(.login-wrap) .layout { display: block; }

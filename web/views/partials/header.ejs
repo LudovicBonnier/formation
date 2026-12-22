@@ -1,19 +1,25 @@
-<header class="topbar">
-  <a class="brand" href="/">🎓 Formation <span>ADAPEI 42</span></a>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="/">🎓 <span class="brand-text">Formation <em>ADAPEI 42</em></span></a>
+    <button id="sidebar-toggle" class="sidebar-toggle" title="Replier / déplier le menu">☰</button>
+  </div>
   <% if (locals.user) { %>
-  <nav class="nav">
-    <a href="/portail/salarie/">Mon espace</a>
-    <a href="/portail/salarie/formations">Catalogue</a>
-    <a href="/portail/salarie/voeux">Mes vœux</a>
-    <% if (locals.isManager) { %><a href="/portail/manager">Manager</a><% } %>
-    <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/bo">Back-office</a><% } %>
-    <% if (user.role === 'admin') { %><a href="/bo/parametres/sso">⚙️ SSO</a><% } %>
-    <% if (user.role === 'formateur' || user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/formateur">Émargement</a><% } %>
+  <nav class="side-nav">
+    <a href="/portail/salarie/" title="Mon espace"><span class="ic">👤</span><span class="lbl">Mon espace</span></a>
+    <a href="/portail/salarie/formations" title="Catalogue"><span class="ic">📚</span><span class="lbl">Catalogue</span></a>
+    <a href="/portail/salarie/voeux" title="Mes vœux"><span class="ic">💌</span><span class="lbl">Mes vœux</span></a>
+    <% if (locals.isManager) { %><a href="/portail/manager/" title="Manager"><span class="ic">🧑‍💼</span><span class="lbl">Manager</span></a><% } %>
+    <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/bo" title="Back-office"><span class="ic">🗂️</span><span class="lbl">Back-office</span></a><% } %>
+    <% if (user.role === 'admin') { %><a href="/bo/parametres/sso" title="Paramètres SSO"><span class="ic">⚙️</span><span class="lbl">SSO</span></a><% } %>
+    <% if (user.role === 'formateur' || user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/formateur/" title="Émargement"><span class="ic">🖊️</span><span class="lbl">Émargement</span></a><% } %>
   </nav>
-  <div class="whoami">
-    <span><%= user.prenom %> <%= user.nom %> <em>(<%= user.role %>)</em></span>
-    <a class="btn btn-ghost" href="/logout">Déconnexion</a>
+  <div class="sidebar-foot">
+    <div class="whoami" title="<%= user.prenom %> <%= user.nom %> (<%= user.role %>)">
+      <span class="ic">👤</span><span class="lbl"><%= user.prenom %> <%= user.nom %><br><em><%= user.role %></em></span>
+    </div>
+    <a class="btn btn-ghost-dark logout" href="/logout" title="Déconnexion"><span class="ic">⏻</span><span class="lbl">Déconnexion</span></a>
   </div>
   <% } %>
-</header>
+</aside>
 <main class="container">
