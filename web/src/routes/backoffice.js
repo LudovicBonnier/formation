@@ -184,7 +184,7 @@ router.get('/parametres/sso', requireAdmin, async (req, res) => {
   const s = await settings.getAll();
   const groupes = await db.all('SELECT name FROM oidc_groups ORDER BY name');
   res.render('backoffice/sso', {
-    titre: 'Paramètres SSO (LemonNG)',
+    titre: 'Attribution des habilitations',
     s,
     groupes: groupes.map((g) => g.name),
     oidcEnabled: require('../config').oidc.enabled,

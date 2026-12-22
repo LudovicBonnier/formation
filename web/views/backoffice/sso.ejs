@@ -1,40 +1,44 @@
 <%- include('../partials/head', { titre }) %>
 <%- include('../partials/header') %>
-<h1>🔐 <%= titre %></h1>
+<h1>🎖️ <%= titre %></h1>
 <% if (!oidcEnabled) { %><div class="alert alert-error">SSO non configuré côté serveur (OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET dans le .env de S-ORDO).</div><% } %>
 <% if (saved) { %><div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✅ Enregistré — actif à la prochaine connexion SSO.</div><% } %>
 
 <form class="card form" method="post" action="/bo/parametres/sso">
   <p class="muted">Associez chaque <strong>profil</strong> aux <strong>groupes AD</strong> reçus du portail SSO (auth.adapei42.fr).
-  Maintenez <kbd>Ctrl</kbd> (ou <kbd>Cmd</kbd>) pour sélectionner <strong>plusieurs groupes</strong>.
+  Tapez dans la zone de filtre pour afficher uniquement les groupes correspondants, puis <strong>cochez plusieurs groupes</strong>.
   Appliqué à chaque connexion SSO (création du compte + mise à jour du rôle).</p>
 
   <label class="muted" style="font-weight:600">Claim portant les groupes
     <input name="oidc_role_claim" value="<%= s.oidc_role_claim %>" style="max-width:200px"></label>
 
   <% const profils = [
-    { key: 'admin',     label: '👑 Admin',      desc: 'accès complet + paramètres SSO', val: s.oidc_groups_admin },
+    { key: 'admin',     label: '👑 Admin',      desc: 'accès complet + paramétrage', val: s.oidc_groups_admin },
     { key: 'formateur', label: '🖊️ Formateur',  desc: 'feuille d\'émargement de ses sessions', val: s.oidc_groups_formateur },
     { key: 'manager',   label: '🧑‍💼 Manager',    desc: 'valide les vœux et inscrit son équipe', val: s.oidc_groups_manager },
     { key: 'backoffice',label: '🗂️ Back-office', desc: 'gestionnaires de formation (avancé)', val: s.oidc_backoffice_groups },
   ]; %>
   <% profils.forEach(p => { const selected = String(p.val || '').split('|').filter(Boolean); %>
-  <fieldset style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px">
+  <fieldset style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px">
     <legend style="font-weight:700;padding:0 6px"><%= p.label %></legend>
     <p class="muted" style="margin-top:0"><%= p.desc %></p>
-    <select name="<%= p.key %>_groups" multiple size="6" style="width:100%">
-      <% if (groupes.length === 0) { %><option disabled>(aucun groupe détecté — connectez-vous d'abord en SSO)</option><% } %>
+    <input type="text" class="group-filter" data-target="list-<%= p.key %>" placeholder="🔍 Filtrer les groupes…" autocomplete="off" style="width:100%;margin-bottom:8px">
+    <div class="group-list" id="list-<%= p.key %>">
+      <% if (groupes.length === 0) { %><p class="muted">(aucun groupe détecté — connectez-vous d'abord en SSO)</p><% } %>
       <% groupes.forEach(g => { %>
-        <option value="<%= g %>" <%= selected.includes(g) ? 'selected' : '' %>><%= g %></option>
+        <label class="group-item"><input type="checkbox" name="<%= p.key %>_groups" value="<%= g %>" <%= selected.includes(g) ? 'checked' : '' %>> <span><%= g %></span></label>
       <% }) %>
-      <% selected.forEach(g => { if (!groupes.includes(g)) { %><option value="<%= g %>" selected><%= g %> (manuel)</option><% } }) %>
-    </select>
-    <p style="margin:6px 0 0"><input name="<%= p.key %>_groups_new" placeholder="+ ajouter un groupe manuellement…" style="width:100%"></p>
+      <% selected.forEach(g => { if (!groupes.includes(g)) { %>
+        <label class="group-item"><input type="checkbox" name="<%= p.key %>_groups" value="<%= g %>" checked> <span><%= g %> (manuel)</span></label>
+      <% } }) %>
+    </div>
+    <p class="muted group-count" id="count-<%= p.key %>"></p>
+    <p style="margin:6px 0 0"><input name="<%= p.key %>_groups_new" placeholder="+ groupe non listé (manuel)…" style="width:100%"></p>
   </fieldset>
   <% }) %>
 
   <div style="background:#eef3fa;border-radius:8px;padding:12px;margin-bottom:12px">
-    <strong>👤 Stagiaire / Salarié</strong> — rôle par défaut : aucun groupe requis (tout utilisateur SSO sans correspondance retombe ici).
+    <strong>👤 Stagiaire / Salarié</strong> — profil par défaut : aucun groupe requis (tout utilisateur SSO sans correspondance retombe ici).
   </div>
 
   <p><button class="btn btn-primary" type="submit">💾 Enregistrer</button></p>

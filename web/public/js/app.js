@@ -49,4 +49,25 @@ document.addEventListener('DOMContentLoaded', () => {
       a.classList.add('active');
     }
   });
+
+  // filtre des groupes dans la page d'attribution des habilitations
+  document.querySelectorAll('.group-filter').forEach((input) => {
+    const list = document.getElementById(input.dataset.target);
+    if (!list) return;
+    const items = Array.from(list.querySelectorAll('.group-item'));
+    const count = document.getElementById('count-' + input.dataset.target.replace('list-', ''));
+    const update = () => {
+      const q = input.value.trim().toLowerCase();
+      let visible = 0, checked = 0;
+      items.forEach((it) => {
+        const match = !q || it.textContent.toLowerCase().includes(q);
+        it.style.display = match ? '' : 'none';
+        if (match) visible++;
+        if (it.querySelector('input').checked) checked++;
+      });
+      if (count) count.textContent = `${checked} coché(s) / ${visible} affiché(s)`;
+    };
+    input.addEventListener('input', update);
+    update();
+  });
 });
