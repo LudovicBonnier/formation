@@ -5,8 +5,8 @@
     <h1>Portail de gestion des formations</h1>
     <p class="muted">Portail de gestion des formations — formation.adapei42.fr</p>
     <% if (typeof oidcEnabled !== 'undefined' && oidcEnabled) { %>
-      <a class="btn btn-primary" href="/auth/oidc" style="text-align:center">🔐 Se connecter avec le SSO ADAPEI 42</a>
-      <% if (!oidcOnly) { %><hr><p class="muted" style="text-align:center">— ou compte local —</p><% } %>
+      <a class="btn btn-primary" href="/auth/oidc" style="text-align:center">🔐 Accès Salariés ADAPEI42</a>
+      <% if (!oidcOnly) { %><hr><p class="muted" style="text-align:center">— Autre accès —</p><% } %>
     <% } %>
     <% if (typeof oidcOnly === 'undefined' || !oidcOnly) { %>
     <form method="post" action="/login">
