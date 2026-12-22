@@ -23,13 +23,17 @@
 
 <h2>+ Inscrire un salarié<%= monPole ? ' — mon pôle : ' + monPole : '' %></h2>
 <% if (equipe.length === 0) { %><p class="muted">Tous les salariés de votre pôle/équipe sont déjà inscrits.</p><% } else { %>
-<form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form inline-form" style="flex-wrap:wrap">
-  <input type="search" class="user-filter" data-target="select-equipe" placeholder="🔍 Filtrer mon pôle…" autocomplete="off" style="min-width:220px">
-  <select name="user_id" id="select-equipe" required style="max-width:420px">
-    <option value="">— choisir dans mon pôle (<%= equipe.length %>) —</option>
+<form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form" data-multi>
+  <div class="inline-form" style="flex-wrap:wrap">
+    <input type="search" class="user-filter" data-target="select-equipe" placeholder="🔍 Filtrer mon pôle…" autocomplete="off" style="min-width:220px">
+    <button type="button" class="btn btn-small sel-all" data-target="select-equipe">☑ tout sélectionner (filtrés)</button>
+    <span class="muted">maintenez Ctrl/Cmd pour choisir plusieurs salariés</span>
+  </div>
+  <select name="user_id" id="select-equipe" multiple size="10" required style="width:100%;max-width:640px;margin-top:6px">
     <% equipe.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)</option><% }) %>
   </select>
-  <button class="btn btn-primary">Inscrire à cette session</button>
+  <input type="hidden" name="emails" class="emails-out">
+  <p><button class="btn btn-primary">Inscrire la sélection à cette session</button></p>
 </form>
 <% } %>
 
@@ -37,14 +41,17 @@
   <button type="button" id="btn-autres" class="btn">🔓 Autres salariés (<%= autres.length %>)</button>
 </p>
 <div id="zone-autres" style="display:none">
-  <form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form inline-form" style="flex-wrap:wrap">
+  <form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form" data-multi>
     <input type="hidden" name="autres" value="1">
-    <input type="search" class="user-filter" data-target="select-autres" placeholder="🔍 Filtrer tous les salariés…" autocomplete="off" style="min-width:220px">
-    <select name="user_id" id="select-autres" required style="max-width:420px">
-      <option value="">— choisir hors de mon pôle (<%= autres.length %>) —</option>
+    <div class="inline-form" style="flex-wrap:wrap">
+      <input type="search" class="user-filter" data-target="select-autres" placeholder="🔍 Filtrer tous les salariés…" autocomplete="off" style="min-width:220px">
+      <button type="button" class="btn btn-small sel-all" data-target="select-autres">☑ tout sélectionner (filtrés)</button>
+    </div>
+    <select name="user_id" id="select-autres" multiple size="10" required style="width:100%;max-width:640px;margin-top:6px">
       <% autres.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.pole||'')).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)<%= u.pole ? ' — pôle ' + u.pole : '' %></option><% }) %>
     </select>
-    <button class="btn btn-primary">Inscrire à cette session</button>
+    <input type="hidden" name="emails" class="emails-out">
+    <p><button class="btn btn-primary">Inscrire la sélection à cette session</button></p>
   </form>
 </div>
 <script>
@@ -68,6 +75,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (show) n++;
       });
       input.placeholder = '🔍 Filtrer… (' + n + ')';
+    });
+  });
+  // « tout sélectionner (filtrés) » : coche uniquement les options visibles
+  document.querySelectorAll('.sel-all').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const select = document.getElementById(btn.dataset.target);
+      if (!select) return;
+      select.querySelectorAll('option[data-search]').forEach((o) => { o.selected = o.style.display !== 'none'; });
+    });
+  });
+  // à la soumission : rassemble les emails AD sélectionnés dans le champ caché
+  document.querySelectorAll('form[data-multi]').forEach((form) => {
+    form.addEventListener('submit', () => {
+      const out = form.querySelector('.emails-out');
+      if (!out) return;
+      const emails = [];
+      form.querySelectorAll('select option:checked').forEach((o) => { if (o.dataset.email) emails.push(o.dataset.email); });
+      out.value = emails.join(',');
+      // retire la validation required si au moins un email AD est sélectionné
+      if (emails.length) form.querySelectorAll('select[required]').forEach((s) => s.removeAttribute('required'));
     });
   });
 });

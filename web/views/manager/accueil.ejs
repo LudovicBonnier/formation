@@ -45,10 +45,13 @@
 </table>
 
 <h3>➕ Ajouter un salarié à mon équipe</h3>
-<form method="post" action="/portail/manager/equipe/ajouter" class="card form inline-form" style="flex-wrap:wrap">
-  <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, email, pôle…)" autocomplete="off" style="min-width:240px">
-  <select name="user_id" id="cand-select" style="max-width:440px">
-    <option value="">— choisir un salarié —</option>
+<form method="post" action="/portail/manager/equipe/ajouter" class="card form" data-multi>
+  <div class="inline-form" style="flex-wrap:wrap">
+    <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, email, pôle, matricule…)" autocomplete="off" style="min-width:240px">
+    <button type="button" class="btn btn-small sel-all" data-target="cand-select">☑ tout sélectionner (filtrés)</button>
+    <span class="muted">maintenez Ctrl/Cmd pour choisir plusieurs salariés</span>
+  </div>
+  <select name="user_id" id="cand-select" multiple size="10" style="width:100%;max-width:640px;margin-top:6px">
     <% candidats.forEach(u => { %><option value="<%= u.id %>" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.pole||'')).toLowerCase() %>"><%= u.prenom %> <%= u.nom %> (<%= u.email %>)<%= u.pole ? ' — '+u.pole : '' %></option><% }) %>
     <% if (locals.adGroups && adGroups.length) { %>
       <% adGroups.forEach(g => { %>
@@ -62,15 +65,14 @@
     </optgroup>
     <% } %>
   </select>
-  <input type="hidden" name="email" id="cand-email">
-  <button class="btn btn-primary" type="submit">Ajouter à mon équipe</button>
+  <input type="hidden" name="emails" class="emails-out">
+  <p><button class="btn btn-primary" type="submit">Ajouter la sélection à mon équipe</button></p>
   <% if (!locals.adEnabled) { %><span class="muted">annuaire AD non configuré</span><% } %>
 </form>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const filter = document.getElementById('cand-filter');
   const select = document.getElementById('cand-select');
-  const hidden = document.getElementById('cand-email');
   if (!filter || !select) return;
   filter.addEventListener('input', () => {
     const q = filter.value.trim().toLowerCase();
@@ -85,9 +87,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     filter.placeholder = '🔍 Filtrer… (' + n + ')';
   });
-  select.addEventListener('change', () => {
-    const opt = select.selectedOptions[0];
-    hidden.value = opt && opt.dataset.email ? opt.dataset.email : '';
+  document.querySelectorAll('.sel-all').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sel = document.getElementById(btn.dataset.target);
+      if (!sel) return;
+      sel.querySelectorAll('option[data-search]').forEach((o) => { o.selected = o.style.display !== 'none'; });
+    });
+  });
+  const form = document.querySelector('form[data-multi]');
+  if (form) form.addEventListener('submit', () => {
+    const out = form.querySelector('.emails-out');
+    if (!out) return;
+    const emails = [];
+    form.querySelectorAll('select option:checked').forEach((o) => { if (o.dataset.email) emails.push(o.dataset.email); });
+    out.value = emails.join(',');
   });
 });
 </script>

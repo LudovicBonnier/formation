@@ -38,22 +38,24 @@ router.get('/', async (req, res) => {
 // ---------- Gérer mon équipe : ajouter / retirer un salarié ----------
 router.post('/equipe/ajouter', async (req, res) => {
   try {
-    let userId = req.body.user_id ? parseInt(req.body.user_id, 10) : null;
-    if (!userId && req.body.email) {
-      const email = String(req.body.email).trim().toLowerCase();
-      const ex = await db.get('SELECT id FROM users WHERE email=?', [email]);
-      if (ex) userId = ex.id;
-      else {
+    const ids = (Array.isArray(req.body.user_id) ? req.body.user_id : [req.body.user_id]).filter(Boolean).map((x) => parseInt(x, 10));
+    const emails = String(req.body.emails || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+    for (const userId of ids) {
+      if (userId) await db.run('UPDATE users SET manager_id=? WHERE id=? AND actif=1', [req.user.id, userId]);
+    }
+    for (const email of emails) {
+      let u = await db.get('SELECT id FROM users WHERE email=?', [email]);
+      if (!u) {
         const crypto = require('crypto');
         const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
         const salt = crypto.randomBytes(16).toString('hex');
         const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
         const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, manager_id) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
           [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null), req.user.id]);
-        userId = r.lastID;
+        u = { id: r.lastID };
       }
+      if (u) await db.run('UPDATE users SET manager_id=? WHERE id=? AND actif=1', [req.user.id, u.id]);
     }
-    if (userId) await db.run('UPDATE users SET manager_id=? WHERE id=? AND actif=1', [req.user.id, userId]);
   } catch (e) { /* ignore */ }
   res.redirect('/portail/manager/');
 });
@@ -96,19 +98,39 @@ router.get('/sessions/:id', async (req, res) => {
 });
 
 router.post('/sessions/:id/inscrire', async (req, res) => {
-  // Autorisé si : membre de l'équipe (manager_id) OU même pôle (GU-POLE-*) que le manager,
-  // OU tout salarié actif si le manager a explicitement ouvert « Autres salariés » (autres=1).
-  const cible = await db.get('SELECT id, manager_id, pole FROM users WHERE id=? AND actif=1', [req.body.user_id]);
-  const ok = cible && ['backoffice', 'admin'].includes(req.user.role)
-    || cible && (cible.manager_id === req.user.id || (req.user.pole && cible.pole === req.user.pole))
-    || cible && req.body.autres === '1';
-  if (!ok) {
-    return res.status(403).render('error', { code: 403, message: 'Cet utilisateur n\'est ni dans votre équipe ni dans votre pôle.' });
+  // Sélection multiple : user_id peut être un tableau ; emails AD séparés par des virgules.
+  const ids = (Array.isArray(req.body.user_id) ? req.body.user_id : [req.body.user_id]).filter(Boolean);
+  const emails = String(req.body.emails || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const cibles = await db.all(`SELECT id, manager_id, pole FROM users WHERE id IN (${ids.map(() => '?').join(',') || '0'}) AND actif=1`, ids);
+  for (const c of cibles) {
+    const ok = ['backoffice', 'admin'].includes(req.user.role)
+      || c.manager_id === req.user.id
+      || (req.user.pole && c.pole === req.user.pole)
+      || req.body.autres === '1';
+    if (!ok) return res.status(403).render('error', { code: 403, message: 'Un des salariés sélectionnés n\'est ni dans votre équipe ni dans votre pôle.' });
   }
-  try {
-    await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, req.body.user_id, req.user.id]);
-    require('../mail').notifyInscription(req.params.id, req.body.user_id).catch(() => {});
-  } catch (e) { /* doublon ignoré */ }
+  for (const uid of cibles.map((c) => c.id)) {
+    try {
+      await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, uid, req.user.id]);
+      require('../mail').notifyInscription(req.params.id, uid).catch(() => {});
+    } catch (e) { /* doublon ignoré */ }
+  }
+  for (const email of emails) {
+    let u = await db.get('SELECT id FROM users WHERE email=?', [email]);
+    if (!u) {
+      const crypto = require('crypto');
+      const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
+      const salt = crypto.randomBytes(16).toString('hex');
+      const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
+      const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?, 'salarie', 1, ?)`,
+        [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null)]);
+      u = { id: r.lastID };
+    }
+    try {
+      await db.run(`INSERT INTO inscriptions (session_id, user_id, inscrite_par, statut) VALUES (?,?,?, 'inscrite')`, [req.params.id, u.id, req.user.id]);
+      require('../mail').notifyInscription(req.params.id, u.id).catch(() => {});
+    } catch (e) { /* doublon ignoré */ }
+  }
   res.redirect('/portail/manager/sessions/' + req.params.id);
 });
 
