@@ -252,11 +252,15 @@ function requireAdmin(req, res, next) {
 router.get('/parametres/sso', requireAdmin, async (req, res) => {
   const settings = require('../settings');
   const s = await settings.getAll();
-  const groupes = await db.all('SELECT name FROM oidc_groups ORDER BY name');
+  // Groupes AD complets (via LDAP) + groupes déjà reçus en SSO (oidc_groups)
+  const ldap = require('../ldap');
+  const adGroups = await ldap.listAdGroups((await settings.get('ldap_group_prefix')) || 'GU-');
+  const ssoGroups = (await db.all('SELECT name FROM oidc_groups ORDER BY name')).map((g) => g.name);
+  const groupes = [...new Set([...adGroups, ...ssoGroups])].sort((a, b) => a.localeCompare(b, 'fr'));
   res.render('backoffice/sso', {
     titre: 'Attribution des habilitations',
     s,
-    groupes: groupes.map((g) => g.name),
+    groupes,
     oidcEnabled: require('../config').oidc.enabled,
     saved: req.query.saved === '1',
   });

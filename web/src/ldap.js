@@ -97,7 +97,15 @@ async function listAdUsers() {
       .filter((e) => e.mail)
       .map((e) => {
         const groups = Array.isArray(e.memberOf) ? e.memberOf : (e.memberOf ? [e.memberOf] : []);
-        const gPole = groups.find((x) => /^CN=GU-POLE-/i.test(String(x)));
+        // pôle = groupe GU-<Pôle> situé dans l'OU "Poles", ou groupe GU-POLE-<...>
+        const dn = String(e.dn || '');
+        let pole = '';
+        const gInPoles = groups.find((x) => /,OU=Poles,/i.test(String(x)) && /^CN=GU-/i.test(String(x)));
+        if (gInPoles) pole = String(gInPoles).split(',')[0].replace(/^CN=GU-/i, '');
+        else {
+          const gPole = groups.find((x) => /^CN=GU-POLE-/i.test(String(x)));
+          if (gPole) pole = String(gPole).replace(/^CN=GU-POLE-/i, '').split(',')[0];
+        }
         return {
           email: String(e.mail).toLowerCase(),
           nom: String(e.sn || '').toUpperCase(),
@@ -106,7 +114,7 @@ async function listAdUsers() {
           etablissement: String(e.company || ''),
           fonction: String(e.title || ''),
           matricule: String(e.employeeID || ''),        // attribut AD « matricule »
-          pole: gPole ? String(gPole).replace(/^CN=GU-POLE-/i, '').split(',')[0].toUpperCase() : '',
+          pole: pole.toUpperCase(),
         };
       })
       .filter((u) => u.email.includes('@'))
@@ -165,6 +173,30 @@ async function probe() {
   }
 }
 
+// Liste des groupes AD dont le CN commence par un préfixe (ex. GU-), pour
+// alimenter les cases à cocher du paramétrage (complète la table oidc_groups).
+async function listAdGroups(prefix) {
+  const cfg = await getConfig();
+  if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
+  const p = (prefix || 'GU-').trim() || 'GU-';
+  const client = new Client({ url: cfg.url, timeout: 8000, connectTimeout: 8000, tlsOptions: { rejectUnauthorized: false } });
+  try {
+    await client.bind(cfg.bindDn, cfg.bindPassword);
+    const { searchEntries } = await client.search(cfg.baseDn, {
+      filter: `(&(objectClass=group)(cn=${escFilter(p)}*))`,
+      scope: 'sub',
+      attributes: ['cn'],
+      sizeLimit: 500,
+    });
+    return searchEntries.map((e) => String(e.cn)).sort((a, b) => a.localeCompare(b, 'fr'));
+  } catch (e) {
+    console.error('[ldap] liste des groupes indisponible :', e.message);
+    return [];
+  } finally {
+    try { await client.unbind(); } catch (_) { /* ignore */ }
+  }
+}
+
 // Regroupe les utilisateurs AD par « Service » (tri alphabétique des services)
 function groupByService(users) {
   const map = new Map();
@@ -178,4 +210,4 @@ function groupByService(users) {
     .map(([service, list]) => ({ service, users: list }));
 }
 
-module.exports = { configured, listAdUsers, invalidateCache, getConfig, probe, explainLdapError, groupByService };
+module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService };
