@@ -59,6 +59,10 @@
       <label>Filtre utilisateurs <input name="ldap_user_filter" value="<%= s.ldap_user_filter || '' %>" placeholder="(&(objectClass=user)(mail=*))" style="width:100%"></label>
     </div>
     <div class="form-row">
+      <label>Préfixe des groupes AD à retenir <input name="ldap_group_prefix" value="<%= s.ldap_group_prefix || 'GU-' %>" placeholder="GU-" style="max-width:160px"></label>
+      <span class="muted" style="align-self:center">Ne garde que les utilisateurs membres d'un groupe dont le nom commence par ce préfixe (ex. <code>GU-</code>). Vide = tous les utilisateurs.</span>
+    </div>
+    <div class="form-row">
       <label>Taille max de la liste <input name="ldap_search_size" type="number" value="<%= s.ldap_search_size || '2000' %>" style="max-width:160px"></label>
       <span class="muted" style="align-self:center">Test : <a href="/bo/parametres/sso/test-ldap">vérifier la connexion AD</a></span>
     </div>

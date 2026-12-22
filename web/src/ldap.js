@@ -30,8 +30,36 @@ async function getConfig() {
     baseDn: await g('ldap_base_dn', 'LDAP_BASE_DN'),
     filter: (await g('ldap_user_filter', 'LDAP_USER_FILTER')) ||
       '(&(objectClass=user)(objectCategory=person)(mail=*)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))',
+    groupPrefix: (await g('ldap_group_prefix', 'LDAP_GROUP_PREFIX')) || 'GU-',
     sizeLimit: parseInt((await g('ldap_search_size', 'LDAP_SEARCH_SIZE')) || '2000', 10),
   };
+}
+
+// Échappement d'une valeur pour un filtre LDAP (RFC 4515)
+function escFilter(v) {
+  return String(v).replace(/\\/g, '\\5c').replace(/\(/g, '\\28').replace(/\)/g, '\\29').replace(/\*/g, '\\2a').replace(/\0/g, '\\00');
+}
+
+// Filtre « membres d'un groupe dont le CN commence par le préfixe » :
+// memberOf ne supporte pas les jokers -> on cherche d'abord les groupes GU-*,
+// puis on construit un OU (memberOf:1.2.840.113556.1.4.1941:=<DN du groupe>)
+async function buildUserFilter(client, cfg) {
+  const prefix = (cfg.groupPrefix || '').trim();
+  const base = cfg.filter;
+  if (!prefix) return base;
+  const { searchEntries: groups } = await client.search(cfg.baseDn, {
+    filter: `(&(objectClass=group)(cn=${escFilter(prefix)}*))`,
+    scope: 'sub',
+    attributes: ['dn', 'cn'],
+    sizeLimit: 500,
+  });
+  if (!groups.length) return '(&(objectClass=user)(cn=__aucun_groupe__))'; // aucun groupe GU-* -> aucun résultat
+  const memberOf = groups
+    .map((g) => `(memberOf:1.2.840.113556.1.4.1941:=${escFilter(g.dn)})`)
+    .join('');
+  // on injecte le OU des memberOf dans le filtre de base : (&<inner>(|<memberOf...>))
+  const inner = base.startsWith('(') && base.endsWith(')') ? base.slice(1, -1) : base;
+  return `(&${inner}(|${memberOf}))`;
 }
 
 async function configured() {
@@ -46,7 +74,6 @@ async function listAdUsers() {
   if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
   const now = Date.now();
   if (cache.users.length && now - cache.at < CACHE_TTL_MS) return cache.users;
-  const filter = cfg.filter;
   const attrs = ['mail', 'sn', 'givenName', 'department', 'company', 'title', 'telephoneNumber'];
   const client = new Client({
     url: cfg.url,
@@ -57,6 +84,7 @@ async function listAdUsers() {
   try {
     await client.bind(cfg.bindDn, cfg.bindPassword);
     const limit = cfg.sizeLimit;
+    const filter = await buildUserFilter(client, cfg);
     const { searchEntries } = await client.search(cfg.baseDn, {
       filter,
       scope: 'sub',
@@ -114,7 +142,8 @@ async function probe() {
   const client = new Client({ url: cfg.url, timeout: 8000, connectTimeout: 8000, tlsOptions: { rejectUnauthorized: false } });
   try {
     await client.bind(cfg.bindDn, cfg.bindPassword);
-    const { searchEntries } = await client.search(cfg.baseDn, { filter: cfg.filter, scope: 'sub', attributes: ['mail'], sizeLimit: 5 });
+    const filter = await buildUserFilter(client, cfg);
+    const { searchEntries } = await client.search(cfg.baseDn, { filter, scope: 'sub', attributes: ['mail'], sizeLimit: 5 });
     return { count: searchEntries.length, cfg };
   } finally {
     try { await client.unbind(); } catch (_) { /* ignore */ }

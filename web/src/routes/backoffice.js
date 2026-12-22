@@ -281,6 +281,7 @@ router.post('/parametres/sso', requireAdmin, async (req, res) => {
   await settings.set('ldap_bind_dn', String(b.ldap_bind_dn || '').trim());
   if (b.ldap_bind_password) await settings.set('ldap_bind_password', String(b.ldap_bind_password));
   await settings.set('ldap_user_filter', String(b.ldap_user_filter || '').trim());
+  await settings.set('ldap_group_prefix', String(b.ldap_group_prefix || 'GU-').trim() || 'GU-');
   await settings.set('ldap_search_size', String(b.ldap_search_size || '2000').trim() || '2000');
   require('../ldap').invalidateCache();
   res.redirect('/bo/parametres/sso?saved=1');
