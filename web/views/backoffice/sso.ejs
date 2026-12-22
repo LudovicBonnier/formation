@@ -5,6 +5,9 @@
 <% if (saved) { %><div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✅ Enregistré — actif à la prochaine connexion SSO.</div><% } %>
 
 <form class="card form" method="post" action="/bo/parametres/sso">
+
+  <section class="settings-section">
+  <h2 style="margin-top:0">🎖️ 1. Profils applicatifs ↔ groupes AD (SSO)</h2>
   <p class="muted">Associez chaque <strong>profil</strong> aux <strong>groupes AD</strong> reçus du portail SSO (auth.adapei42.fr).
   Tapez dans la zone de filtre pour afficher uniquement les groupes correspondants, puis <strong>cochez plusieurs groupes</strong>.
   Appliqué à chaque connexion SSO (création du compte + mise à jour du rôle).</p>
@@ -37,9 +40,12 @@
   <div style="background:#eef3fa;border-radius:8px;padding:12px;margin-bottom:12px">
     <strong>👤 Stagiaire / Salarié</strong> — profil par défaut : aucun groupe requis (tout utilisateur SSO sans correspondance retombe ici).
   </div>
+  </section>
 
-  <fieldset style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px">
-    <legend style="font-weight:700;padding:0 6px">🗄️ Annuaire AD (LDAP) — liste des salariés à inscrire</legend>
+  <section class="settings-section settings-section-ldap">
+  <h2 style="margin-top:0">🗄️ 2. Connexion à l'annuaire AD (LDAP)</h2>
+  <fieldset style="border:none;padding:0;margin-bottom:14px">
+    <legend style="display:none">LDAP</legend>
     <p class="muted" style="margin-top:0">Connexion en lecture seule au contrôleur de domaine AD. Sert à alimenter la liste des salariés lors de l'inscription à une session (back-office) et à renseigner le pôle (GU-POLE-*) des utilisateurs. Laisser le mot de passe vide pour conserver l'actuel.</p>
     <div class="form-row">
       <label>URL LDAP <input name="ldap_url" value="<%= s.ldap_url || '' %>" placeholder="ldaps://dc.adapei42.fr:636"></label>
@@ -57,6 +63,7 @@
       <span class="muted" style="align-self:center">Test : <a href="/bo/parametres/sso/test-ldap">vérifier la connexion AD</a></span>
     </div>
   </fieldset>
+  </section>
 
   <p><button class="btn btn-primary" type="submit">💾 Enregistrer</button></p>
 </form>

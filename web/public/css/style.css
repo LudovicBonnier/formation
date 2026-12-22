@@ -185,3 +185,7 @@ h1, h2 { color: var(--blue); }
 
 .qualiopi-footer { text-align: center; margin: 28px 0 10px; }
 .qualiopi-footer img { height: 46px; width: auto; }
+
+.settings-section { border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 22px; background: #fff; }
+.settings-section h2 { color: var(--blue); border-bottom: 2px solid var(--accent); padding-bottom: 6px; }
+.settings-section-ldap { background: #f4f8fd; border-color: #c9dcf0; }
