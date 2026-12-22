@@ -11,6 +11,9 @@ function createApp() {
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
   app.disable('x-powered-by');
+  // Derriere le reverse proxy Apache (X-Forwarded-Proto/Host) :
+  // Express doit se fier à ces en-têtes (req.secure, req.protocol, redirects en https)
+  app.set('trust proxy', true);
 
   app.use(express.urlencoded({ extended: true }));
   app.use(express.json());
