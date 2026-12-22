@@ -66,3 +66,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+// ---------- Dépôt / suppression du scan de la feuille signée sur papier ----------
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('scan-form');
+  if (!form) return;
+  const status = document.getElementById('scan-status');
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const file = document.getElementById('scan-file').files[0];
+    const date = document.getElementById('scan-date').value;
+    if (!file || !date) return;
+    status.textContent = 'envoi du scan…';
+    try {
+      const r = await fetch(`/portail/formateur/sessions/${window.SESSION_ID}/emargement/scan?date=${encodeURIComponent(date)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) },
+        body: file,
+      });
+      if (r.ok) {
+        status.textContent = `✅ scan déposé (${file.name}) — rechargez la page pour le voir dans la liste.`;
+        form.reset();
+        setTimeout(() => location.reload(), 800);
+      } else {
+        const j = await r.json().catch(() => ({}));
+        status.textContent = `❌ ${j.error || 'erreur lors du dépôt'}`;
+      }
+    } catch (e) {
+      status.textContent = '❌ erreur réseau lors du dépôt';
+    }
+  });
+  document.querySelectorAll('.scan-del').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Supprimer ce scan ?')) return;
+      const r = await fetch(`/portail/formateur/sessions/${window.SESSION_ID}/emargement/scan/${btn.dataset.id}`, { method: 'DELETE' });
+      if (r.ok) location.reload();
+      else alert('Suppression impossible (droits insuffisants ?).');
+    });
+  });
+});

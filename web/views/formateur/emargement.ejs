@@ -29,6 +29,38 @@
 <p><button id="save-emargement" class="btn btn-primary">💾 Enregistrer l'émargement</button>
    <a class="btn" href="/portail/formateur/sessions/<%= s.id %>/emargement/pdf?date=<%= date %>" target="_blank">📄 Exporter en PDF</a>
    <span id="save-status" class="muted"></span></p>
+
+<div class="card" style="margin-top:18px">
+  <h2>🖨️ Émargement papier</h2>
+  <p class="muted">Imprimez la feuille vierge (noms des participants uniquement), faites-la signer physiquement, puis déposez ici le scan de la feuille signée.</p>
+  <p>
+    <a class="btn" href="/portail/formateur/sessions/<%= s.id %>/emargement/pdf?date=<%= date %>&vierge=1" target="_blank">🖨️ Télécharger la feuille vierge (PDF)</a>
+  </p>
+  <form id="scan-form" class="inline-form" style="flex-wrap:wrap">
+    <label>Date de la journée : <input type="date" id="scan-date" value="<%= date %>" max="<%= today %>" required></label>
+    <label>Fichier (PDF, PNG, JPG, WEBP — 30 Mo max) : <input type="file" id="scan-file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*" required></label>
+    <button class="btn btn-primary" type="submit">📎 Déposer le scan signé</button>
+    <span id="scan-status" class="muted"></span>
+  </form>
+  <% if (scans && scans.length) { %>
+  <table class="table" style="margin-top:12px">
+    <thead><tr><th>Date</th><th>Fichier</th><th>Déposé par</th><th>Actions</th></tr></thead>
+    <tbody>
+    <% scans.forEach(sc => { %>
+      <tr>
+        <td><%= sc.date %></td>
+        <td>📎 <%= sc.filename %></td>
+        <td><%= sc.up_prenom || '' %> <%= sc.up_nom || '' %></td>
+        <td>
+          <a class="btn btn-small" href="/portail/formateur/sessions/<%= s.id %>/emargement/scan/<%= sc.id %>">⬇️ Télécharger</a>
+          <button type="button" class="btn btn-small btn-danger scan-del" data-id="<%= sc.id %>">🗑️</button>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } else { %><p class="muted" style="margin-top:12px">Aucun scan déposé pour cette session.</p><% } %>
+</div>
 <script>window.SESSION_ID = <%= s.id %>; window.EMARGEMENT_DATE = "<%= date %>";</script>
 <script src="/js/emargement.js?v=<%= appVersion %>"></script>
 <%- include('../partials/footer') %>

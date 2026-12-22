@@ -107,3 +107,16 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS oidc_groups (
   name VARCHAR(191) PRIMARY KEY
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Scans des feuilles d'émargement signées sur papier (upload formateur / back-office)
+CREATE TABLE IF NOT EXISTS session_scans (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  session_id    INT NOT NULL REFERENCES sessions(id),
+  date          DATE NOT NULL,
+  filename      VARCHAR(255) NOT NULL,
+  mime          VARCHAR(100) NOT NULL,
+  data          LONGBLOB NOT NULL,
+  uploaded_by   INT NULL REFERENCES users(id),
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE INDEX idx_session_scans_session ON session_scans(session_id);

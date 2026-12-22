@@ -104,3 +104,16 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS oidc_groups (
   name TEXT PRIMARY KEY
 );
+
+-- Scans des feuilles d'émargement signées sur papier (upload formateur / back-office)
+CREATE TABLE IF NOT EXISTS session_scans (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id    INTEGER NOT NULL REFERENCES sessions(id),
+  date          TEXT NOT NULL,
+  filename      TEXT NOT NULL,
+  mime          TEXT NOT NULL,
+  data          BLOB NOT NULL,
+  uploaded_by   INTEGER REFERENCES users(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_session_scans_session ON session_scans(session_id);
