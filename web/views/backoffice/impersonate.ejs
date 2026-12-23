@@ -1,18 +1,14 @@
 <%- include('../partials/head', { titre }) %>
 <%- include('../partials/header') %>
-<h1>🕵️ <%= titre %></h1>
-
-<p class="inline-form" style="gap:8px">
-  <% if (locals.isAdmin) { %><a class="btn btn-small" href="/bo/parametres/sso">🎖️ Attribution des habilitations</a><% } %>
-  <a class="btn btn-small btn-primary" href="/bo/parametres/impersonate">🕵️ Prendre l'identité</a>
-</p>
+<%- include('../partials/page-tabs', { active: 'impersonate' }) %>
 
 <% if (!adEnabled) { %><div class="alert alert-error">Annuaire AD non configuré — voir le paramétrage (section LDAP).</div><% } %>
 
 <div class="imp-grid">
 <div class="imp-left">
-<h2>Choisir un utilisateur de l'annuaire AD</h2>
-<form method="get" action="/bo/parametres/impersonate" class="card form">
+<div class="card form">
+<h2 style="margin-top:0">Choisir un utilisateur de l'annuaire AD</h2>
+<form method="get" action="/bo/parametres/impersonate">
   <input type="search" id="ad-filter" placeholder="🔍 Filtrer (nom, prénom, matricule, service, email…)" autocomplete="off" style="width:100%;margin-bottom:8px">
   <select name="email" id="ad-select" size="12" style="width:100%" onchange="this.form.submit()">
     <option value="">— sélectionner un utilisateur —</option>
@@ -24,7 +20,8 @@
   </select>
   <p class="muted">La sélection affiche le profil à droite.</p>
 </form>
-</div>
+</div><!-- /card -->
+</div><!-- /imp-left -->
 <div class="imp-right">
 <% if (profil && profil.ad) { %>
 <div class="card">

@@ -1,0 +1,4 @@
+<nav class="page-tabs" aria-label="Paramétrage">
+  <% if (locals.isAdmin) { %><a class="<%= active === 'sso' ? 'active' : '' %>" href="/bo/parametres/sso">🎖️ Attribution des habilitations</a><% } %>
+  <a class="<%= active === 'impersonate' ? 'active' : '' %>" href="/bo/parametres/impersonate">🕵️ Prendre l'identité</a>
+</nav>
