@@ -151,7 +151,7 @@ router.get('/sessions/:id', async (req, res) => {
   const adOnly = adUsers
     .filter((a) => !localByEmail.has(a.email))
     .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service, etablissement: a.etablissement, ad: true }));
-  const adGroups = ldap.groupByService(adOnly);
+  const adUserGroups = ldap.groupByService(adOnly);
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
   res.render('backoffice/session-detail', { titre: 'Session #' + s.id, s, inscrits, users, adOnly, adGroups, adEnabled: await ldap.configured(), taux });
 });
@@ -335,22 +335,48 @@ router.get('/parametres/sso', async (req, res) => {
   // Formateurs actuels + salariés pouvant être promus formateur
   const formateurs = await db.all(`SELECT id, nom, prenom, email, externe, etablissement FROM users WHERE role='formateur' AND actif=1 ORDER BY nom, prenom`);
   const salaries = await db.all(`SELECT id, nom, prenom, email, etablissement FROM users WHERE role='salarie' AND actif=1 ORDER BY nom, prenom`);
+  // Listing SSO (annuaire AD) groupé par plateforme, pour proposer aussi les salariés sans compte portail
+  const adUsers = await ldap.listAdUsers();
+  const dejaFormateur = new Set(formateurs.map((f) => f.email.toLowerCase()));
+  const adUserGroups = ldap.groupByService(
+    adUsers.filter((a) => !dejaFormateur.has(String(a.email || '').toLowerCase()))
+  );
   res.render('backoffice/sso', {
     titre: 'Attribution des habilitations',
     s,
     groupes,
     formateurs,
     salaries,
+    adGroups: adUserGroups,
     isAdmin: req.user.role === 'admin',
     oidcEnabled: require('../config').oidc.enabled,
     saved: req.query.saved === '1',
   });
 });
 
-// Ajouter un salarié comme formateur (admin + back-office)
+// Ajouter un salarié comme formateur (admin + back-office). Cible = "id:<id>" (compte local) ou "ad:<email>" (annuaire SSO, compte créé à la volée)
 router.post('/parametres/formateurs/ajouter', async (req, res) => {
-  const id = parseInt(req.body.user_id, 10);
-  const u = id ? await db.get('SELECT id, email, role FROM users WHERE id=? AND actif=1', [id]) : null;
+  const cible = String(req.body.cible || '');
+  let u = null;
+  if (cible.startsWith('id:')) {
+    const id = parseInt(cible.slice(3), 10);
+    if (id) u = await db.get('SELECT id, email, role FROM users WHERE id=? AND actif=1', [id]);
+  } else if (cible.startsWith('ad:')) {
+    const email = cible.slice(3).trim().toLowerCase();
+    u = await db.get('SELECT id, email, role FROM users WHERE email=? AND actif=1', [email]);
+    if (!u) {
+      const ldap = require('../ldap');
+      const ad = (await ldap.listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email);
+      if (ad) {
+        const crypto = require('crypto');
+        const salt = crypto.randomBytes(16).toString('hex');
+        const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
+        const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, pole) VALUES (?,?,?,?,'salarie',1,?,?)`,
+          [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null), ad.pole || null]);
+        u = { id: r.lastID, email, role: 'salarie' };
+      }
+    }
+  }
   if (u && u.role !== 'admin' && u.role !== 'backoffice') {
     await db.run(`UPDATE users SET role='formateur' WHERE id=?`, [u.id]);
     await require('../audit').log(req, 'formateur_ajouter', 'user', u.id, { email: u.email });

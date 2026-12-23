@@ -67,9 +67,20 @@
   </table>
   <% } %>
   <form method="post" action="/bo/parametres/formateurs/ajouter" class="inline-form" style="margin-top:10px">
-    <select name="user_id" required style="min-width:320px">
+    <% const dejaF = new Set(formateurs.map(f => f.email.toLowerCase())); const adEmails = new Set(); %>
+    <select name="cible" required style="min-width:420px;max-height:420px" size="12">
       <option value="">— ajouter un salarié comme formateur… —</option>
-      <% salaries.forEach(u => { %><option value="<%= u.id %>"><%= u.nom %> <%= u.prenom %> &lt;<%= u.email %>&gt;</option><% }) %>
+      <% (adGroups || []).forEach(g => { %>
+      <optgroup label="<%= g.service %> (<%= g.users.length %>)">
+        <% g.users.forEach(u => { adEmails.add(String(u.email || '').toLowerCase()); %><option value="ad:<%= u.email %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %> &lt;<%= u.email %>&gt;</option><% }) %>
+      </optgroup>
+      <% }) %>
+      <% const locaux = (salaries || []).filter(u => !adEmails.has(u.email.toLowerCase())); %>
+      <% if (locaux.length) { %>
+      <optgroup label="Comptes locaux uniquement (<%= locaux.length %>)">
+        <% locaux.forEach(u => { %><option value="id:<%= u.id %>"><%= u.nom %> <%= u.prenom %> &lt;<%= u.email %>&gt;</option><% }) %>
+      </optgroup>
+      <% } %>
     </select>
     <button class="btn btn-small btn-primary" type="submit">➕ Ajouter</button>
   </form>
