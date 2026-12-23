@@ -119,7 +119,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
       || c.manager_id === req.user.id
       || (req.user.pole && c.pole === req.user.pole)
       || req.body.autres === '1';
-    if (!ok) return res.status(403).render('error', { code: 403, message: 'Un des salariés sélectionnés n\'est ni dans votre équipe ni dans votre pôle.' });
+    if (!ok) return res.status(403).render('error', { code: 403, message: 'Un des salariés sélectionnés n\'est ni dans votre équipe ni dans votre plateforme.' });
   }
   for (const uid of cibles.map((c) => c.id)) {
     try {

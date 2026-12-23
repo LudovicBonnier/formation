@@ -21,11 +21,11 @@
   </tbody>
 </table>
 
-<h2>+ Inscrire un salarié<%= monPole ? ' — mon pôle : ' + monPole : '' %></h2>
-<% if (!equipe.length) { %><p class="muted">Tous les salariés de votre pôle sont déjà inscrits.</p><% } else { %>
+<h2>+ Inscrire un salarié<%= monPole ? ' — ma plateforme : ' + monPole : '' %></h2>
+<% if (!equipe.length) { %><p class="muted">Tous les salariés de votre plateforme sont déjà inscrits.</p><% } else { %>
 <form method="post" action="/portail/manager/sessions/<%= s.id %>/inscrire" class="card form" data-multi>
   <div class="inline-form" style="flex-wrap:wrap">
-    <input type="search" class="user-filter" data-target="select-equipe" placeholder="🔍 Filtrer mon pôle…" autocomplete="off" style="min-width:220px">
+    <input type="search" class="user-filter" data-target="select-equipe" placeholder="🔍 Filtrer ma plateforme…" autocomplete="off" style="min-width:220px">
     <span class="muted">maintenez Ctrl/Cmd pour choisir plusieurs salariés</span>
   </div>
   <select id="select-equipe" multiple size="10" required style="width:100%;max-width:640px;margin-top:6px">
@@ -52,7 +52,7 @@
     <select id="select-autres" multiple size="10" required style="width:100%;max-width:640px;margin-top:6px">
       <% autresGroups.forEach(g => { %>
       <optgroup label="<%= g.service %> (<%= g.users.length %>)">
-        <% g.users.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %><%= u.pole ? ' — pôle '+u.pole : '' %></option><% }) %>
+        <% g.users.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %><%= u.pole ? ' — plateforme '+u.pole : '' %></option><% }) %>
       </optgroup>
       <% }) %>
     </select>

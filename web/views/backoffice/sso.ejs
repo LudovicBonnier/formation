@@ -48,7 +48,7 @@
   <h2 style="margin-top:0">🗄️ 2. Connexion à l'annuaire AD (LDAP)</h2>
   <fieldset style="border:none;padding:0;margin-bottom:14px">
     <legend style="display:none">LDAP</legend>
-    <p class="muted" style="margin-top:0">Connexion en lecture seule au contrôleur de domaine AD. Sert à alimenter la liste des salariés lors de l'inscription à une session (back-office) et à renseigner le pôle (GU-POLE-*) des utilisateurs. Laisser le mot de passe vide pour conserver l'actuel.</p>
+    <p class="muted" style="margin-top:0">Connexion en lecture seule au contrôleur de domaine AD. Sert à alimenter la liste des salariés lors de l'inscription à une session (back-office) et à renseigner la plateforme (GU-POLE-*) des utilisateurs. Laisser le mot de passe vide pour conserver l'actuel.</p>
     <div class="form-row">
       <label>URL LDAP <input name="ldap_url" value="<%= s.ldap_url || '' %>" placeholder="ldaps://dc.adapei42.fr:636"></label>
       <label>Base DN <input name="ldap_base_dn" value="<%= s.ldap_base_dn || '' %>" placeholder="OU=Utilisateurs,DC=adapei42,DC=fr"></label>

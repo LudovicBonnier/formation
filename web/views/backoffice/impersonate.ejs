@@ -30,10 +30,10 @@
     <tr><th>Email</th><td><%= profil.ad.email %></td></tr>
     <tr><th>Matricule</th><td><%= profil.ad.matricule || '—' %></td></tr>
     <tr><th>Service (AD)</th><td><%= profil.ad.service || '—' %></td></tr>
-    <tr><th>Pôle (AD)</th><td><%= profil.ad.pole || '—' %></td></tr>
+    <tr><th>Plateforme (AD)</th><td><%= profil.ad.pole || '—' %></td></tr>
     <tr><th>Établissement</th><td><%= profil.ad.etablissement || '—' %></td></tr>
     <tr><th>Compte portail</th><td>
-      <% if (profil.local) { %>✅ existe — rôle <strong><%= profil.local.role %></strong>, pôle <%= profil.local.pole || '—' %>, actif <%= profil.local.actif ? 'oui' : 'non' %><% } else { %><span class="muted">pas encore de compte (créé au premier SSO ou à l'inscription)</span><% } %>
+      <% if (profil.local) { %>✅ existe — rôle <strong><%= profil.local.role %></strong>, plateforme <%= profil.local.pole || '—' %>, actif <%= profil.local.actif ? 'oui' : 'non' %><% } else { %><span class="muted">pas encore de compte (créé au premier SSO ou à l'inscription)</span><% } %>
     </td></tr>
   </table>
   <form method="post" action="/bo/parametres/impersonate" onsubmit="return confirm('Prendre l\'identité de <%= profil.ad.prenom %> <%= profil.ad.nom %> ?')">

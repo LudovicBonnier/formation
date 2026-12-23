@@ -3,11 +3,11 @@
 <h1>👤 Utilisateurs</h1>
 <p class="inline-form" style="flex-wrap:wrap;gap:10px">
   <a class="btn btn-primary" href="/bo/users/new">+ Nouvel utilisateur</a>
-  <input type="search" id="user-filter" placeholder="🔍 Filtrer (nom, email, matricule, service, pôle, rôle…)" autocomplete="off" style="min-width:280px">
+  <input type="search" id="user-filter" placeholder="🔍 Filtrer (nom, email, matricule, service, plateforme, rôle…)" autocomplete="off" style="min-width:280px">
   <span class="muted"><%= nbLocal %> comptes portail<% if (locals.adEnabled) { %> + <%= nbAd %> dans l'annuaire AD (sans compte)<% } %></span>
 </p>
 <table class="table" id="users-table">
-  <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Manager</th><th>Pôle</th><th>Service / Établissement</th><th>Actif</th><th></th></tr></thead>
+  <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Manager</th><th>Plateforme</th><th>Service / Établissement</th><th>Actif</th><th></th></tr></thead>
   <tbody>
   <% users.forEach(u => { %>
     <tr data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+u.role+' '+(u.manager_prenom||'')+' '+(u.manager_nom||'')+' '+(u.pole||'')+' '+(u.plateforme||'')+' '+(u.etablissement||'')).toLowerCase() %>">

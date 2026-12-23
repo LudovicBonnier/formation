@@ -34,10 +34,10 @@
 
 <h2>👥 Mon équipe (<%= equipe.length %>)</h2>
 <table class="table">
-  <thead><tr><th>Nom</th><th>Email</th><th>Pôle</th><th>Plateforme</th><th>Établissement</th><th></th></tr></thead>
+  <thead><tr><th>Nom</th><th>Email</th><th>Plateforme</th><th>Établissement</th><th></th></tr></thead>
   <tbody>
   <% equipe.forEach(u => { %>
-    <tr><td><%= u.prenom %> <%= u.nom %></td><td><%= u.email %></td><td><%= u.pole || '—' %></td><td><%= u.plateforme || '' %></td><td><%= u.etablissement || '' %></td>
+    <tr><td><%= u.prenom %> <%= u.nom %></td><td><%= u.email %></td><td><%= u.plateforme || u.pole || '—' %></td><td><%= u.etablissement || '' %></td>
       <td><% if (u.role !== 'manager' && u.role !== 'admin' && u.role !== 'backoffice') { %>
         <form method="post" action="/portail/manager/equipe/<%= u.id %>/retirer" class="inline-form" onsubmit="return confirm('Retirer <%= u.prenom %> <%= u.nom %> de votre équipe ?')">
           <button class="btn btn-small btn-danger">retirer</button>
@@ -49,15 +49,15 @@
 <h3>➕ Ajouter un salarié à mon équipe</h3>
 <form method="post" action="/portail/manager/equipe/ajouter" class="card form" data-multi>
   <div class="inline-form" style="flex-wrap:wrap">
-    <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, pôle, matricule…)" autocomplete="off" style="min-width:240px">
+    <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, plateforme, matricule…)" autocomplete="off" style="min-width:240px">
     <button type="button" id="btn-all" class="btn btn-small">🔓 Tous les salariés (<%= nbAll %>)</button>
-    <span class="muted">par défaut : mon pôle<%= monPole ? ' ('+monPole+')' : '' %> uniquement (<%= nbPole %>) — Ctrl/Cmd pour multi-sélection</span>
+    <span class="muted">par défaut : ma plateforme<%= monPole ? ' ('+monPole+')' : '' %> uniquement (<%= nbPole %>) — Ctrl/Cmd pour multi-sélection</span>
   </div>
   <select id="cand-select" multiple size="10" required style="width:100%;margin-top:6px">
     <% if (locals.allGroups && allGroups.length) { %>
       <% allGroups.forEach(g => { %>
       <optgroup label="<%= g.service %> (<%= g.users.length %>)">
-        <% g.users.forEach(u => { const mine = monPole && (u.pole||'').toUpperCase() === monPole; %><option value="" data-email="<%= u.email %>" data-mine="<%= mine ? '1' : '0' %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %><%= mine ? '' : ' — pôle '+(u.pole||'?') %></option><% }) %>
+        <% g.users.forEach(u => { const mine = monPole && (u.pole||'').toUpperCase() === monPole; %><option value="" data-email="<%= u.email %>" data-mine="<%= mine ? '1' : '0' %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %><%= mine ? '' : ' — plateforme '+(u.pole||'?') %></option><% }) %>
       </optgroup>
       <% }) %>
     <% } %>
@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
   filter.addEventListener('input', apply);
   if (btnAll) btnAll.addEventListener('click', () => {
     showAll = !showAll;
-    btnAll.textContent = showAll ? '🔒 Replier (mon pôle uniquement)' : '🔓 Tous les salariés';
+    btnAll.textContent = showAll ? '🔒 Replier (ma plateforme uniquement)' : '🔓 Tous les salariés';
     btnAll.classList.toggle('btn-primary', showAll);
     apply();
   });
