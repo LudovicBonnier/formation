@@ -1,22 +1,60 @@
 <%- include('../partials/head', { titre }) %>
 <%- include('../partials/header') %>
 <h1>👤 Utilisateurs</h1>
-<p><a class="btn btn-primary" href="/bo/users/new">+ Nouvel utilisateur</a></p>
-<table class="table">
-  <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Manager</th><th>Plateforme</th><th>Établissement</th><th>Actif</th><th></th></tr></thead>
+<p class="inline-form" style="flex-wrap:wrap;gap:10px">
+  <a class="btn btn-primary" href="/bo/users/new">+ Nouvel utilisateur</a>
+  <input type="search" id="user-filter" placeholder="🔍 Filtrer (nom, email, matricule, service, pôle, rôle…)" autocomplete="off" style="min-width:280px">
+  <span class="muted"><%= nbLocal %> comptes portail<% if (locals.adEnabled) { %> + <%= nbAd %> dans l'annuaire AD (sans compte)<% } %></span>
+</p>
+<table class="table" id="users-table">
+  <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Manager</th><th>Pôle</th><th>Service / Établissement</th><th>Actif</th><th></th></tr></thead>
   <tbody>
   <% users.forEach(u => { %>
-    <tr>
+    <tr data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+u.role+' '+(u.manager_prenom||'')+' '+(u.manager_nom||'')+' '+(u.pole||'')+' '+(u.plateforme||'')+' '+(u.etablissement||'')).toLowerCase() %>">
       <td><%= u.prenom %> <%= u.nom %></td>
       <td><%= u.email %></td>
       <td><span class="badge badge-role-<%= u.role %>"><%= u.role %></span></td>
       <td><%= u.manager_prenom ? u.manager_prenom + ' ' + u.manager_nom : '—' %></td>
-      <td><%= u.plateforme || '' %></td>
-      <td><%= u.etablissement || '' %></td>
+      <td><%= u.pole || '—' %></td>
+      <td><%= u.plateforme || '' %> <%= u.etablissement ? '/ '+u.etablissement : '' %></td>
       <td><%= u.actif ? '✅' : '❌' %></td>
       <td><a class="btn btn-small" href="/bo/users/<%= u.id %>/edit">modifier</a></td>
     </tr>
   <% }) %>
+  <% if (locals.adOnly) { adOnly.forEach(u => { %>
+    <tr class="ad-row" data-search="<%= (u.nom+' '+u.prenom+' '+u.email+' '+(u.matricule||'')+' '+(u.service||'')+' '+(u.pole||'')+' ad annuaire sans compte').toLowerCase() %>">
+      <td><%= u.prenom %> <%= u.nom %> <span class="badge" style="background:#e0e7ff;color:#3730a3">AD</span></td>
+      <td><%= u.email %></td>
+      <td>—</td>
+      <td>—</td>
+      <td><%= u.pole || '—' %></td>
+      <td><%= u.service || '' %><%= u.matricule ? ' — mat. '+u.matricule : '' %></td>
+      <td>—</td>
+      <td>
+        <form method="post" action="/bo/users/ad-create" class="inline-form">
+          <input type="hidden" name="email" value="<%= u.email %>">
+          <button class="btn btn-small btn-primary">+ créer le compte</button>
+        </form>
+      </td>
+    </tr>
+  <% }) } %>
   </tbody>
 </table>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const f = document.getElementById('user-filter');
+  const rows = Array.from(document.querySelectorAll('#users-table tbody tr'));
+  if (!f) return;
+  f.addEventListener('input', () => {
+    const q = f.value.trim().toLowerCase();
+    let n = 0;
+    rows.forEach((r) => {
+      const show = !q || (r.dataset.search || '').includes(q);
+      r.style.display = show ? '' : 'none';
+      if (show) n++;
+    });
+    f.placeholder = '🔍 Filtrer… (' + n + ' / ' + rows.length + ')';
+  });
+});
+</script>
 <%- include('../partials/footer') %>

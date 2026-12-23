@@ -205,7 +205,32 @@ router.post('/inscriptions/:id/supprimer', async (req, res) => {
 // ---------- Utilisateurs ----------
 router.get('/users', async (req, res) => {
   const users = await db.all(`SELECT u.*, m.nom AS manager_nom, m.prenom AS manager_prenom FROM users u LEFT JOIN users m ON m.id=u.manager_id ORDER BY u.nom, u.prenom`);
-  res.render('backoffice/users', { titre: 'Utilisateurs', users });
+  // + utilisateurs de l'annuaire AD sans compte local
+  const ldap = require('../ldap');
+  const adUsers = await ldap.listAdUsers();
+  const localEmails = new Set(users.map((u) => u.email.toLowerCase()));
+  const adOnly = adUsers.filter((a) => !localEmails.has(a.email))
+    .map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service, pole: a.pole, ad: true }));
+  res.render('backoffice/users', {
+    titre: 'Utilisateurs', users, adOnly,
+    nbLocal: users.length, nbAd: adOnly.length,
+    adEnabled: await ldap.configured(),
+  });
+});
+
+// Créer le compte portail d'un utilisateur de l'annuaire AD
+router.post('/users/ad-create', async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email);
+  if (!ad) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable dans l\'annuaire AD.' });
+  const ex = await db.get('SELECT id FROM users WHERE email=?', [email]);
+  if (!ex) {
+    const hash = hashPassword(crypto.randomBytes(24).toString('hex'));
+    await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, pole) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
+      [email, hash, ad.nom.toUpperCase(), ad.prenom, (ad.etablissement || ad.service || null), ad.pole || null]);
+    await require('../audit').log(req, 'user_creer_ad', 'user', null, { email });
+  }
+  res.redirect('/bo/users');
 });
 
 router.get('/users/new', async (req, res) => {
