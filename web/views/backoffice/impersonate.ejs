@@ -14,7 +14,7 @@
     <option value="">— sélectionner un utilisateur —</option>
     <% groupes.forEach(g => { %>
     <optgroup label="<%= g.service %> (<%= g.users.length %>)">
-      <% g.users.forEach(u => { %><option value="<%= u.email %>" <%= profil && profil.email === u.email ? 'selected' : '' %> data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %> &lt;<%= u.email %>&gt;</option><% }) %>
+      <% g.users.forEach(u => { %><option value="<%= u.email %>" <%= profil && profil.email === String(u.email || '').toLowerCase() ? 'selected' : '' %> data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %> &lt;<%= u.email %>&gt;</option><% }) %>
     </optgroup>
     <% }) %>
   </select>

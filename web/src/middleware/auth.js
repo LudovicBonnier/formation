@@ -9,10 +9,6 @@ async function loadUser(req, res, next) {
     if (u) {
       req.user = u;
       res.locals.user = u;
-      // Un manager = rôle manager/backoffice/admin, ou un utilisateur qui a au moins un subordonné
-      const team = await db.get('SELECT COUNT(*) AS n FROM users WHERE manager_id = ? AND actif = 1', [u.id]);
-      res.locals.isManager = ['manager', 'backoffice', 'admin'].includes(u.role) || (team && team.n > 0);
-      res.locals.isAdmin = (u.role === 'admin');
       // Prise d'identité (impersonate) : la session voit l'utilisateur cible, le vrai compte reste en session
       if (req.session.impersonateEmail) {
         const target = await db.get('SELECT id, email, nom, prenom, role, manager_id, plateforme, pole, etablissement FROM users WHERE email = ? AND actif = 1', [req.session.impersonateEmail]);
@@ -24,6 +20,11 @@ async function loadUser(req, res, next) {
           delete req.session.impersonateEmail; // cible supprimée/désactivée : on sort du mode
         }
       }
+      // Un manager = rôle manager/backoffice/admin, ou un utilisateur qui a au moins un subordonné.
+      // Calculé sur l'utilisateur EFFECTIF (cible en cas d'impersonation, pas le compte qui a pris l'identité)
+      const team = await db.get('SELECT COUNT(*) AS n FROM users WHERE manager_id = ? AND actif = 1', [req.user.id]);
+      res.locals.isManager = ['manager', 'backoffice', 'admin'].includes(req.user.role) || (team && team.n > 0);
+      res.locals.isAdmin = (req.user.role === 'admin');
     } else {
       req.session.destroy(() => {});
     }

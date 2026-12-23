@@ -54,7 +54,7 @@ router.post('/equipe/ajouter', async (req, res) => {
       let u = await db.get('SELECT id FROM users WHERE email=?', [email]);
       if (!u) {
         const crypto = require('crypto');
-        const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
+        const ad = (await require('../ldap').listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email) || {};
         const salt = crypto.randomBytes(16).toString('hex');
         const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
         const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, manager_id) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
@@ -132,7 +132,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
     let u = await db.get('SELECT id FROM users WHERE email=?', [email]);
     if (!u) {
       const crypto = require('crypto');
-      const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
+      const ad = (await require('../ldap').listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email) || {};
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
       const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?,?,'salarie',1,?)`,

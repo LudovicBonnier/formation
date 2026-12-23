@@ -178,7 +178,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
       if (existing) {
         userId = existing.id;
       } else {
-        const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email) || {};
+        const ad = (await require('../ldap').listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email) || {};
         const hash = hashPassword(crypto.randomBytes(24).toString('hex')); // mot de passe aléatoire, SSO requis
         const r = await db.run(
           `INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?,?, 'salarie', 1, ?)`,
@@ -221,7 +221,7 @@ router.get('/users', async (req, res) => {
 // Créer le compte portail d'un utilisateur de l'annuaire AD
 router.post('/users/ad-create', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
-  const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email);
+  const ad = (await require('../ldap').listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email);
   if (!ad) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable dans l\'annuaire AD.' });
   const ex = await db.get('SELECT id FROM users WHERE email=?', [email]);
   if (!ex) {
@@ -375,7 +375,7 @@ router.get('/parametres/impersonate', async (req, res) => {
   const email = String(req.query.email || '').toLowerCase();
   let profil = null;
   if (email) {
-    const ad = adUsers.find((a) => a.email === email);
+    const ad = adUsers.find((a) => String(a.email || '').toLowerCase() === email);
     const local = await db.get('SELECT id, email, nom, prenom, role, pole, plateforme, etablissement, actif, created_at FROM users WHERE email=?', [email]);
     profil = { ad, local, email };
   }
@@ -397,7 +397,7 @@ router.post('/parametres/impersonate', async (req, res) => {
   if (!target) {
     // compte créé à la volée depuis l'annuaire AD (comme à l'inscription)
     const crypto = require('crypto');
-    const ad = (await require('../ldap').listAdUsers()).find((a) => a.email === email);
+    const ad = (await require('../ldap').listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email);
     if (!ad) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable dans l\'annuaire AD.' });
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
