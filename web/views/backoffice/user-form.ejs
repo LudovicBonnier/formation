@@ -12,10 +12,13 @@
   <div class="form-row">
     <label>Rôle
       <select name="role">
-        <% ['salarie','manager','formateur','backoffice','admin'].forEach(r => { %>
+        <% const roles = (locals.isAdmin || isAdmin) ? ['salarie','manager','formateur','backoffice','admin'] : ['salarie','manager','formateur','backoffice']; %>
+        <% roles.forEach(r => { %>
           <option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= r %></option>
         <% }) %>
+        <% if (u.role === 'admin' && !(locals.isAdmin || isAdmin)) { %><option value="admin" selected>admin (réservé admin)</option><% } %>
       </select>
+      <% if (!(locals.isAdmin || isAdmin)) { %><small class="muted">le rôle « admin » ne peut être attribué que par un admin</small><% } %>
     </label>
     <label>Manager
       <select name="manager_id"><option value="">— aucun —</option>

@@ -235,11 +235,15 @@ router.post('/users/ad-create', async (req, res) => {
 
 router.get('/users/new', async (req, res) => {
   const managers = await db.all(`SELECT id, nom, prenom FROM users WHERE actif=1 ORDER BY nom, prenom`);
-  res.render('backoffice/user-form', { titre: 'Nouvel utilisateur', u: {}, managers });
+  res.render('backoffice/user-form', { titre: 'Nouvel utilisateur', u: {}, managers, isAdmin: req.user.role === 'admin' });
 });
 
 router.post('/users', async (req, res) => {
   const b = req.body;
+  // Seul un admin peut créer un compte admin
+  if (b.role === 'admin' && req.user.role !== 'admin') {
+    return res.status(403).render('error', { code: 403, message: 'Seul un admin peut attribuer le rôle admin.' });
+  }
   const pwd = b.password || crypto.randomBytes(8).toString('hex');
   await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, pole, etablissement, externe) VALUES (?,?,?,?,?,?,?,?,?,?)`,
     [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.externe ? 1 : 0]);
@@ -251,11 +255,16 @@ router.get('/users/:id/edit', async (req, res) => {
   const u = await db.get('SELECT * FROM users WHERE id=?', [req.params.id]);
   if (!u) return res.status(404).render('error', { code: 404, message: 'Utilisateur introuvable' });
   const managers = await db.all(`SELECT id, nom, prenom FROM users WHERE actif=1 AND id != ? ORDER BY nom, prenom`, [u.id]);
-  res.render('backoffice/user-form', { titre: 'Modifier ' + u.prenom + ' ' + u.nom, u, managers });
+  res.render('backoffice/user-form', { titre: 'Modifier ' + u.prenom + ' ' + u.nom, u, managers, isAdmin: req.user.role === 'admin' });
 });
 
 router.post('/users/:id', async (req, res) => {
   const b = req.body;
+  const current = await db.get('SELECT role FROM users WHERE id=?', [req.params.id]);
+  // Seul un admin peut attribuer le rôle admin, ou modifier un compte admin existant
+  if (current && (b.role === 'admin' || current.role === 'admin') && req.user.role !== 'admin') {
+    return res.status(403).render('error', { code: 403, message: 'Seul un admin peut modifier un compte admin.' });
+  }
   if (b.password) {
     await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, externe=?, password_hash=? WHERE id=?`,
       [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, b.externe ? 1 : 0, hashPassword(b.password), req.params.id]);
