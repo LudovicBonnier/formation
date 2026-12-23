@@ -25,8 +25,8 @@
     <input type="text" class="group-filter" data-target="list-<%= p.key %>" placeholder="🔍 Filtrer les groupes…" autocomplete="off" style="width:100%;margin-bottom:8px">
     <div class="group-list" id="list-<%= p.key %>">
       <% if (groupes.length === 0) { %><p class="muted">(aucun groupe détecté — connectez-vous d'abord en SSO)</p><% } %>
-      <% groupes.forEach(g => { %>
-        <label class="group-item"><input type="checkbox" name="<%= p.key %>_groups" value="<%= g %>" <%= selected.includes(g) ? 'checked' : '' %>> <span><%= g %></span></label>
+      <% groupes.forEach(g => { const desc = (groupDesc && groupDesc[g]) || ''; %>
+        <label class="group-item"<%= desc ? ` title="${desc.replace(/"/g, '&quot;')}"` : '' %>><input type="checkbox" name="<%= p.key %>_groups" value="<%= g %>" <%= selected.includes(g) ? 'checked' : '' %>> <span><%= g %></span></label>
       <% }) %>
       <% selected.forEach(g => { if (!groupes.includes(g)) { %>
         <label class="group-item"><input type="checkbox" name="<%= p.key %>_groups" value="<%= g %>" checked> <span><%= g %> (manuel)</span></label>

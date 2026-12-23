@@ -338,9 +338,10 @@ router.get('/parametres/sso', async (req, res) => {
   const s = await settings.getAll();
   // Groupes AD complets (via LDAP) + groupes déjà reçus en SSO (oidc_groups)
   const ldap = require('../ldap');
-  const adGroups = await ldap.listAdGroups((await settings.get('ldap_group_prefix')) || 'GU-');
+  const adGroupsDetailed = await ldap.listAdGroupsDetailed((await settings.get('ldap_group_prefix')) || 'GU-');
+  const groupDesc = Object.fromEntries(adGroupsDetailed.map((g) => [g.name, g.description]));
   const ssoGroups = (await db.all('SELECT name FROM oidc_groups ORDER BY name')).map((g) => g.name);
-  const groupes = [...new Set([...adGroups, ...ssoGroups])].sort((a, b) => a.localeCompare(b, 'fr'));
+  const groupes = [...new Set([...adGroupsDetailed.map((g) => g.name), ...ssoGroups])].sort((a, b) => a.localeCompare(b, 'fr'));
   // Formateurs actuels + salariés pouvant être promus formateur
   const formateurs = await db.all(`SELECT id, nom, prenom, email, externe, etablissement, telephone, organisme FROM users WHERE role='formateur' AND actif=1 ORDER BY nom, prenom`);
   const salaries = await db.all(`SELECT id, nom, prenom, email, etablissement FROM users WHERE role='salarie' AND actif=1 ORDER BY nom, prenom`);
@@ -354,6 +355,7 @@ router.get('/parametres/sso', async (req, res) => {
     titre: 'Attribution des habilitations',
     s,
     groupes,
+    groupDesc,
     formateurs,
     salaries,
     adGroups: adUserGroups,

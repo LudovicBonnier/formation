@@ -278,4 +278,29 @@ async function membersOfGroupRecursive(groupCn) {
   }
 }
 
-module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups, poleGroupOf, membersOfGroupRecursive };
+// Groupes AD avec leur description (pour infobulle dans l'UI)
+async function listAdGroupsDetailed(prefix) {
+  const cfg = await getConfig();
+  if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
+  const p = (prefix || 'GU-').trim() || 'GU-';
+  const client = new Client({ url: cfg.url, timeout: 8000, connectTimeout: 8000, tlsOptions: { rejectUnauthorized: false } });
+  try {
+    await client.bind(cfg.bindDn, cfg.bindPassword);
+    const { searchEntries } = await client.search(cfg.baseDn, {
+      filter: `(&(objectClass=group)(cn=${escFilter(p)}*))`,
+      scope: 'sub',
+      attributes: ['cn', 'description'],
+      sizeLimit: 500,
+    });
+    return searchEntries
+      .map((e) => ({ name: String(e.cn), description: e.description ? String(e.description) : '' }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  } catch (e) {
+    console.error('[ldap] liste des groupes indisponible :', e.message);
+    return [];
+  } finally {
+    try { await client.unbind(); } catch (_) { /* ignore */ }
+  }
+}
+
+module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups, poleGroupOf, membersOfGroupRecursive, listAdGroupsDetailed };
