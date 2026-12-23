@@ -1,6 +1,6 @@
 {
   "name": "formation-adapei42",
-  "version": "0.3.47",
+  "version": "0.3.49",
   "description": "Portail de gestion des formations - formation.adapei42.fr (Qualiopi)",
   "private": true,
   "main": "server.js",

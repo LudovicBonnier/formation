@@ -157,7 +157,9 @@ router.get('/auth/callback', async (req, res, next) => {
     // Met à jour le rôle à chaque connexion selon le mapping courant.
     // Un rôle "salarie" (défaut) ne rétrograde jamais un compte existant (ex. backoffice).
     const role = await roleFromClaims(claims, ancestors);
-    if (user && role !== 'salarie' && user.role !== role) {
+    // Jamais de rétrogradation d'un compte admin/back-office (ex. un admin membre d'un groupe manager)
+    const protectedRole = user && (user.role === 'admin' || user.role === 'backoffice');
+    if (user && role !== 'salarie' && user.role !== role && !(protectedRole && ['salarie', 'manager', 'formateur'].includes(role))) {
       const pole = poleFromGroups(groups);
       await db.run('UPDATE users SET role=?, pole=COALESCE(?, pole) WHERE id=?', [role, pole, user.id]);
       user.role = role;
@@ -188,3 +190,4 @@ router.get('/auth/callback', async (req, res, next) => {
 
 router.oidcEnabled = oidcEnabled;
 module.exports = router;
+module.exports.roleFromClaims = roleFromClaims;

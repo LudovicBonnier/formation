@@ -448,6 +448,30 @@ router.post('/parametres/ldap', requireAdmin, async (req, res) => {
   res.redirect('/bo/parametres/ldap?saved=1');
 });
 
+// Recalculer les rôles de tous les comptes existants selon le mapping courant (admin)
+router.post('/parametres/sso/reappliquer', requireAdmin, async (req, res) => {
+  const settings = require('../settings');
+  const ldap = require('../ldap');
+  const oidc = require('./oidc');
+  const users = await db.all('SELECT id, email, role FROM users WHERE actif=1');
+  let up = 0, down = 0, skip = 0;
+  for (const u of users) {
+    const ancestors = await ldap.ancestorGroups(u.email).catch(() => []);
+    const claims = { groups: ancestors, email: u.email };
+    const role = await oidc.roleFromClaims(claims, ancestors);
+    // Jamais de rétrogradation d'un admin/back-office ; manager/formateur peuvent retomber à salarie
+    const protectedRole = (u.role === 'admin' || u.role === 'backoffice');
+    if (protectedRole && role !== u.role && ['salarie', 'manager', 'formateur'].includes(role)) { skip++; continue; }
+    if (role !== 'salarie' && u.role !== role) {
+      await db.run('UPDATE users SET role=? WHERE id=?', [role, u.id]); up++;
+    } else if (role === 'salarie' && u.role === 'manager') {
+      await db.run(`UPDATE users SET role='salarie' WHERE id=?`, [u.id]); down++;
+    } else skip++;
+  }
+  await require('../audit').log(req, 'roles_reappliquer', 'settings', null, { up, down, skip, total: users.length });
+  res.redirect('/bo/parametres/sso?saved=1');
+});
+
 // ---------- Prise d'identité (impersonate, façon GLPI « personnifier ») ----------
 router.get('/parametres/impersonate', async (req, res) => {
   const ldap = require('../ldap');

@@ -87,6 +87,7 @@
   </section>
 
 
-  <p><% if (isAdmin) { %><button class="btn btn-primary" type="submit">💾 Enregistrer</button><% } %></p>
+  <p><% if (isAdmin) { %><button class="btn btn-primary" type="submit">💾 Enregistrer</button>
+  <button class="btn" type="submit" formaction="/bo/parametres/sso/reappliquer" formmethod="post" title="Recalcule le rôle de tous les comptes existants selon le mapping actuel (groupes AD récursifs inclus)">🔄 Réappliquer les rôles à tous les comptes</button><% } %></p>
 </form>
 <%- include('../partials/footer') %>
