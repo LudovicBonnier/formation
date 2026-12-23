@@ -60,15 +60,16 @@ async function roleFromClaims(claims) {
   const claim = process.env.OIDC_ROLE_CLAIM || 'groups';
   const groups = groupsOf(claims, claim);
   const pick = async (key, envVar) =>
-    String((await settings.get(key)) || process.env[envVar] || '').split('|').map((s) => s.trim()).filter(Boolean);
+    String((await settings.get(key)) || process.env[envVar] || '').split('|').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const g = groups.map((x) => String(x).trim().toLowerCase());
   const admin = await pick('oidc_groups_admin', 'OIDC_ADMIN_GROUPS');
   const bo = await pick('oidc_backoffice_groups', 'OIDC_BACKOFFICE_GROUPS');
   const formateur = await pick('oidc_groups_formateur', 'OIDC_FORMATEUR_GROUPS');
   const manager = await pick('oidc_groups_manager', 'OIDC_MANAGER_GROUPS');
-  if (groups.some((g) => admin.includes(g))) return 'admin';
-  if (groups.some((g) => bo.includes(g))) return 'backoffice';
-  if (groups.some((g) => formateur.includes(g))) return 'formateur';
-  if (groups.some((g) => manager.includes(g))) return 'manager';
+  if (g.some((x) => admin.includes(x))) return 'admin';
+  if (g.some((x) => bo.includes(x))) return 'backoffice';
+  if (g.some((x) => formateur.includes(x))) return 'formateur';
+  if (g.some((x) => manager.includes(x))) return 'manager';
   return 'salarie';
 }
 
