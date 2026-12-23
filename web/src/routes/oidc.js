@@ -55,13 +55,15 @@ function poleFromGroups(groups) {
   return String(g).replace(/^GU-(POLE-)?/i, '').replace(/-[A-Z]{2,4}$/, '').toUpperCase();
 }
 
-async function roleFromClaims(claims) {
+async function roleFromClaims(claims, extraGroups) {
   const settings = require('../settings');
   const claim = process.env.OIDC_ROLE_CLAIM || 'groups';
   const groups = groupsOf(claims, claim);
+  // Groupes reçus + groupes parents trouvés dans l'AD (appartenance récursive)
+  const all = [...groups, ...(extraGroups || []).filter((g) => !groups.includes(g))];
   const pick = async (key, envVar) =>
     String((await settings.get(key)) || process.env[envVar] || '').split('|').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  const g = groups.map((x) => String(x).trim().toLowerCase());
+  const g = all.map((x) => String(x).trim().toLowerCase());
   const admin = await pick('oidc_groups_admin', 'OIDC_ADMIN_GROUPS');
   const bo = await pick('oidc_backoffice_groups', 'OIDC_BACKOFFICE_GROUPS');
   const formateur = await pick('oidc_groups_formateur', 'OIDC_FORMATEUR_GROUPS');
@@ -138,18 +140,23 @@ router.get('/auth/callback', async (req, res, next) => {
     } catch (e) { console.error('[oidc] userinfo en echec:', e.message); }
     const claimName = process.env.OIDC_ROLE_CLAIM || 'groups';
     const groups = groupsOf(claims, claimName);
-    console.log(`[oidc] claims reçus pour ${claims.email}: ${claimName}=${JSON.stringify(groups)}`);
-    await recordGroups(groups).catch(() => {});
+    const email = String(claims.email || '').trim().toLowerCase();
+    // Expansion récursive via l'AD : un groupe "chapeau" (GU-Pole-RA) matche même si le claim
+    // ne contient que les sous-groupes directs (GU-Ondaine-Pilat-RA...)
+    const ldap = require('../ldap');
+    const ancestors = email ? await ldap.ancestorGroups(email).catch(() => []) : [];
+    const allGroups = [...groups, ...ancestors.filter((g) => !groups.includes(g))];
+    console.log(`[oidc] claims reçus pour ${email}: ${claimName}=${JSON.stringify(groups)} + parents AD=${JSON.stringify(ancestors)}`);
+    await recordGroups(allGroups).catch(() => {});
     delete req.session.oidcState;
     delete req.session.oidcNonce;
 
-    const email = String(claims.email || '').trim().toLowerCase();
     if (!email) return res.status(400).render('error', { code: 400, message: 'Le portail SSO n\'a pas retourne d\'email.' });
 
     let user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
     // Met à jour le rôle à chaque connexion selon le mapping courant.
     // Un rôle "salarie" (défaut) ne rétrograde jamais un compte existant (ex. backoffice).
-    const role = await roleFromClaims(claims);
+    const role = await roleFromClaims(claims, ancestors);
     if (user && role !== 'salarie' && user.role !== role) {
       const pole = poleFromGroups(groups);
       await db.run('UPDATE users SET role=?, pole=COALESCE(?, pole) WHERE id=?', [role, pole, user.id]);

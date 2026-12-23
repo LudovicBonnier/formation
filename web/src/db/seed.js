@@ -35,9 +35,10 @@ async function ensureSchemaAndSeed() {
     ${K} ${db.driver === 'sqlite' ? 'TEXT' : 'VARCHAR(100)'} PRIMARY KEY,
     value TEXT
   )`);
-  const upsertSetting = db.driver === 'sqlite'
-    ? `INSERT INTO settings (${K}, value) VALUES (?,?) ON CONFLICT(${K}) DO UPDATE SET value=excluded.value`
-    : `INSERT INTO settings (${K}, value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)`;
+  // Valeurs par défaut : insérées UNE SEULE FOIS (les réglages admin en base priment ensuite)
+  const insertSetting = db.driver === 'sqlite'
+    ? `INSERT INTO settings (${K}, value) VALUES (?,?) ON CONFLICT(${K}) DO NOTHING`
+    : `INSERT INTO settings (${K}, value) VALUES (?,?) ON DUPLICATE KEY UPDATE ${K}=${K}`;
   for (const [k, v] of Object.entries({
     oidc_role_claim: 'groups',
     oidc_groups_admin: 'formation-admin',
@@ -45,7 +46,7 @@ async function ensureSchemaAndSeed() {
     oidc_groups_manager: '',
     oidc_backoffice_groups: 'formation-backoffice|rh',
   })) {
-    await db.run(upsertSetting, [k, v]);
+    await db.run(insertSetting, [k, v]);
   }
   // Table des groupes SSO découverts
   await db.run(`CREATE TABLE IF NOT EXISTS oidc_groups (name ${db.driver === 'sqlite' ? 'TEXT' : 'VARCHAR(191)'} PRIMARY KEY)`);

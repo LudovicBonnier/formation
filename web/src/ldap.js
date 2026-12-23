@@ -223,4 +223,30 @@ function groupByService(users) {
     .sort((a, b) => a.pole.localeCompare(b.pole, 'fr') || a.service.localeCompare(b.service, 'fr'));
 }
 
-module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService };
+// Tous les groupes (y compris parents, appartenance récursive) d'un utilisateur AD, via la règle IN_CHAIN.
+// Permet de matcher un groupe "chapeau" (ex. GU-Pole-RA) même si l'utilisateur n'est membre direct
+// que d'un sous-groupe (ex. GU-Ondaine-Pilat-RA) et que le claim SSO ne contient que les groupes directs.
+async function ancestorGroups(email) {
+  try {
+    const cfg = await getConfig();
+    if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
+    const client = new Client({ url: cfg.url, timeout: 8000, connectTimeout: 8000, tlsOptions: { rejectUnauthorized: false } });
+    await client.bind(cfg.bindDn, cfg.bindPassword);
+    const { searchEntries: u } = await client.search(cfg.baseDn, {
+      filter: `(&(objectClass=user)(mail=${escFilter(String(email || '').toLowerCase())}))`,
+      scope: 'sub', attributes: ['dn'],
+    });
+    if (!u.length) { await client.unbind(); return []; }
+    const { searchEntries: grps } = await client.search(cfg.baseDn, {
+      filter: `(&(objectClass=group)(member:1.2.840.113556.1.4.1941:=${escFilter(u[0].dn)}))`,
+      scope: 'sub', attributes: ['cn'], sizeLimit: 500,
+    });
+    await client.unbind();
+    return grps.map((g) => g.cn).filter(Boolean);
+  } catch (e) {
+    console.error('[ldap] ancestorGroups:', e.message);
+    return [];
+  }
+}
+
+module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups };
