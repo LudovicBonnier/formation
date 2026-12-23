@@ -4,7 +4,7 @@
 <% if (!oidcEnabled) { %><div class="alert alert-error">SSO non configuré côté serveur (OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET dans le .env de S-ORDO).</div><% } %>
 <% if (saved) { %><div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✅ Enregistré — actif à la prochaine connexion SSO.</div><% } %>
 
-<form class="card form form-wide" method="post" action="/bo/parametres/sso">
+<form id="sso-form" class="card form form-wide" method="post" action="/bo/parametres/sso">
 
   <section class="settings-section">
   <h2 style="margin-top:0">🎖️ 1. Profils applicatifs ↔ groupes AD (SSO)</h2>
@@ -87,7 +87,12 @@
   </section>
 
 
-  <p><% if (isAdmin) { %><button class="btn btn-primary" type="submit">💾 Enregistrer</button>
-  <button class="btn" type="submit" formaction="/bo/parametres/sso/reappliquer" formmethod="post" title="Recalcule le rôle de tous les comptes existants selon le mapping actuel (groupes AD récursifs inclus)">🔄 Réappliquer les rôles à tous les comptes</button><% } %></p>
+  <p><% if (isAdmin) { %><button class="btn btn-primary" type="submit">💾 Enregistrer</button><% } %></p>
 </form>
+<% if (isAdmin) { %>
+<div class="sticky-savebar">
+  <span class="muted">💾 Enregistrez pour appliquer le mapping aux prochaines connexions SSO.</span>
+  <button class="btn btn-primary" type="submit" form="sso-form">💾 Enregistrer</button>
+</div>
+<% } %>
 <%- include('../partials/footer') %>
