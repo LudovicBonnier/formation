@@ -318,13 +318,13 @@ router.post('/propositions/:id/refuser', async (req, res) => {
   res.redirect('/bo/propositions');
 });
 
-// ---------- Paramètres SSO (admin uniquement) ----------
+// ---------- Paramètres SSO (admin + back-office) ----------
 function requireAdmin(req, res, next) {
   if (req.user.role !== 'admin') return res.status(403).render('error', { code: 403, message: 'Réservé au rôle admin.' });
   next();
 }
 
-router.get('/parametres/sso', requireAdmin, async (req, res) => {
+router.get('/parametres/sso', async (req, res) => {
   const settings = require('../settings');
   const s = await settings.getAll();
   // Groupes AD complets (via LDAP) + groupes déjà reçus en SSO (oidc_groups)
@@ -332,13 +332,41 @@ router.get('/parametres/sso', requireAdmin, async (req, res) => {
   const adGroups = await ldap.listAdGroups((await settings.get('ldap_group_prefix')) || 'GU-');
   const ssoGroups = (await db.all('SELECT name FROM oidc_groups ORDER BY name')).map((g) => g.name);
   const groupes = [...new Set([...adGroups, ...ssoGroups])].sort((a, b) => a.localeCompare(b, 'fr'));
+  // Formateurs actuels + salariés pouvant être promus formateur
+  const formateurs = await db.all(`SELECT id, nom, prenom, email, externe, etablissement FROM users WHERE role='formateur' AND actif=1 ORDER BY nom, prenom`);
+  const salaries = await db.all(`SELECT id, nom, prenom, email, etablissement FROM users WHERE role='salarie' AND actif=1 ORDER BY nom, prenom`);
   res.render('backoffice/sso', {
     titre: 'Attribution des habilitations',
     s,
     groupes,
+    formateurs,
+    salaries,
+    isAdmin: req.user.role === 'admin',
     oidcEnabled: require('../config').oidc.enabled,
     saved: req.query.saved === '1',
   });
+});
+
+// Ajouter un salarié comme formateur (admin + back-office)
+router.post('/parametres/formateurs/ajouter', async (req, res) => {
+  const id = parseInt(req.body.user_id, 10);
+  const u = id ? await db.get('SELECT id, email, role FROM users WHERE id=? AND actif=1', [id]) : null;
+  if (u && u.role !== 'admin' && u.role !== 'backoffice') {
+    await db.run(`UPDATE users SET role='formateur' WHERE id=?`, [u.id]);
+    await require('../audit').log(req, 'formateur_ajouter', 'user', u.id, { email: u.email });
+  }
+  res.redirect('/bo/parametres/sso');
+});
+
+// Retirer le rôle formateur (retour salarié, ou désactivation si formateur externe)
+router.post('/parametres/formateurs/:id/retirer', async (req, res) => {
+  const u = await db.get('SELECT id, email, role, externe FROM users WHERE id=?', [req.params.id]);
+  if (u && u.role === 'formateur') {
+    if (u.externe) await db.run(`UPDATE users SET actif=0 WHERE id=?`, [u.id]);
+    else await db.run(`UPDATE users SET role='salarie' WHERE id=?`, [u.id]);
+    await require('../audit').log(req, 'formateur_retirer', 'user', u.id, { email: u.email, externe: !!u.externe });
+  }
+  res.redirect('/bo/parametres/sso');
 });
 
 router.post('/parametres/sso', requireAdmin, async (req, res) => {

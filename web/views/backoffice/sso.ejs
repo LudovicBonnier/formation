@@ -14,8 +14,7 @@
 
   <% const profils = [
     { key: 'admin',     label: '👑 Admin',      desc: 'accès complet + paramétrage', val: s.oidc_groups_admin },
-    { key: 'formateur', label: '🖊️ Formateur',  desc: 'feuille d\'émargement de ses sessions', val: s.oidc_groups_formateur },
-    { key: 'manager',   label: '🧑‍💼 Manager',    desc: 'valide les vœux et inscrit son équipe', val: s.oidc_groups_manager },
+    { key: 'manager',   label: '🧑‍💼 Manager',    desc: 'valide les vœux et inscrit son équipe (règle auto : groupes GU-…-CS)', val: s.oidc_groups_manager },
     { key: 'backoffice',label: '🗂️ Back-office', desc: 'gestionnaires de formation (avancé)', val: s.oidc_backoffice_groups },
   ]; %>
   <div class="profils-grid">
@@ -42,6 +41,38 @@
     <strong>👤 Stagiaire / Salarié</strong> — profil par défaut : aucun groupe requis (tout utilisateur SSO sans correspondance retombe ici).
   </div>
   </div><!-- /profils-grid -->
+  <% if (!isAdmin) { %><p class="muted">🔒 La modification des groupes est réservée au rôle admin.</p><% } %>
+  </section>
+
+  <section class="settings-section">
+  <h2>🖊️ 1 bis. Formateurs</h2>
+  <p class="muted">Les formateurs sont des <strong>salariés du portail</strong> (ou formateurs externes créés depuis une formation). Ils accèdent à la feuille d'émargement de leurs sessions.</p>
+  <% if (!formateurs.length) { %><p class="muted">Aucun formateur pour le moment.</p><% } else { %>
+  <table class="table">
+    <thead><tr><th>Nom</th><th>Email</th><th>Établissement</th><th></th></tr></thead>
+    <tbody>
+    <% formateurs.forEach(f => { %>
+      <tr>
+        <td><%= f.prenom %> <%= f.nom %> <% if (f.externe) { %><span class="badge badge-role-formateur">externe</span><% } %></td>
+        <td><%= f.email %></td>
+        <td><%= f.etablissement || '—' %></td>
+        <td>
+          <form method="post" action="/bo/parametres/formateurs/<%= f.id %>/retirer" class="inline-form" onsubmit="return confirm('Retirer <%= f.prenom %> <%= f.nom %> du rôle formateur ?')">
+            <button class="btn btn-small btn-danger">retirer</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } %>
+  <form method="post" action="/bo/parametres/formateurs/ajouter" class="inline-form" style="margin-top:10px">
+    <select name="user_id" required style="min-width:320px">
+      <option value="">— ajouter un salarié comme formateur… —</option>
+      <% salaries.forEach(u => { %><option value="<%= u.id %>"><%= u.nom %> <%= u.prenom %> &lt;<%= u.email %>&gt;</option><% }) %>
+    </select>
+    <button class="btn btn-small btn-primary" type="submit">➕ Ajouter</button>
+  </form>
   </section>
 
   <section class="settings-section settings-section-ldap">
@@ -75,6 +106,6 @@
   </fieldset>
   </section>
 
-  <p><button class="btn btn-primary" type="submit">💾 Enregistrer</button></p>
+  <p><% if (isAdmin) { %><button class="btn btn-primary" type="submit">💾 Enregistrer</button><% } %></p>
 </form>
 <%- include('../partials/footer') %>
