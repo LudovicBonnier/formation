@@ -501,11 +501,9 @@ router.get('/parametres/impersonate', async (req, res) => {
     profil = { ad, local, email };
   }
   const groupes = ldap.groupByService(adUsers);
-  const historique = await db.all(`SELECT i.*, a.nom AS admin_nom, a.prenom AS admin_prenom
-    FROM impersonations i JOIN users a ON a.id=i.admin_id ORDER BY i.id DESC LIMIT 20`);
   res.render('backoffice/impersonate', {
     titre: 'Prendre l\'identité d\'un utilisateur',
-    groupes, profil, historique,
+    groupes, profil,
     adEnabled: await ldap.configured(),
     isAdmin: req.user.role === 'admin',
   });
@@ -531,12 +529,13 @@ router.post('/parametres/impersonate', async (req, res) => {
   req.session.impersonateEmail = email;
   const r = await db.run('INSERT INTO impersonations (admin_id, target_email) VALUES (?,?)', [req.user.id, email]);
   req.session.impersonationId = r.lastID;
+  await require('../audit').log(req, 'impersonate_start', 'impersonation', r.lastID, { cible: email });
   console.log(`[impersonate] ${req.user.email} prend l'identité de ${email}`);
   res.redirect('/');
 });
 
 // ---------- Traçabilité (journal d'audit) ----------
-router.get('/tracabilite', requireAdmin, async (req, res) => {
+router.get('/tracabilite', async (req, res) => {
   const q = req.query;
   const where = [];
   const params = [];

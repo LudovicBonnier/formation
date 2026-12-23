@@ -46,15 +46,7 @@
 </div><!-- /imp-right -->
 </div><!-- /imp-grid -->
 
-<h2 style="margin-top:24px">🧾 Historique des prises d'identité</h2>
-<% if (!historique.length) { %><p class="muted">Aucune.</p><% } else { %>
-<table class="table">
-  <thead><tr><th>Début</th><th>Admin / BO</th><th>Utilisateur</th><th>Fin</th></tr></thead>
-  <tbody><% historique.forEach(h => { %>
-    <tr><td><%= h.started_at %></td><td><%= h.admin_prenom %> <%= h.admin_nom %></td><td><%= h.target_email %></td><td><%= h.ended_at || '— (en cours)' %></td></tr>
-  <% }) %></tbody>
-</table>
-<% } %>
+<p class="muted">🧾 L'historique des prises d'identité est journalisé dans la <a href="/bo/tracabilite?action=impersonate_start">page Traçabilité</a> (actions <code>impersonate_start</code> / <code>impersonate_stop</code>).</p>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {

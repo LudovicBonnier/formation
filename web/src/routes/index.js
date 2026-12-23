@@ -28,12 +28,14 @@ router.use('/legal', require('./legal'));
 // Arrêt de la prise d'identité : accessible même en étant "personnifié" (pas de contrôle de rôle)
 router.post('/impersonate/stop', requireAuth, async (req, res) => {
   const db = require('../db/database');
+  const target = req.user ? req.user.email : null;
   if (req.session.impersonationId) {
     await db.run('UPDATE impersonations SET ended_at=CURRENT_TIMESTAMP WHERE id=?', [req.session.impersonationId]);
     delete req.session.impersonationId;
   }
   delete req.session.impersonateEmail;
-  console.log(`[impersonate] arrêt de la prise d'identité (cible: ${req.user ? req.user.email : '?'})`);
+  await require('../audit').log(req, 'impersonate_stop', 'impersonation', null, { cible: target });
+  console.log(`[impersonate] arrêt de la prise d'identité (cible: ${target || '?'})`);
   res.redirect('/');
 });
 
