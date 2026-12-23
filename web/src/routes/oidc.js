@@ -69,8 +69,7 @@ async function roleFromClaims(claims) {
   if (g.some((x) => admin.includes(x))) return 'admin';
   if (g.some((x) => bo.includes(x))) return 'backoffice';
   if (g.some((x) => formateur.includes(x))) return 'formateur';
-  // Chef de service : tout groupe AD « GU-...-CS » (ex. GU-Pole-CS, GU-Stephanois-CS) donne le rôle manager
-  if (g.some((x) => /^gu-.*-cs$/.test(x))) return 'manager';
+  // Manager : UNIQUEMENT via la corrélation admin (groupes cochés dans le profil Manager)
   if (g.some((x) => manager.includes(x))) return 'manager';
   return 'salarie';
 }
