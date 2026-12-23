@@ -1,0 +1,21 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>💡 <%= titre %></h1>
+<p class="muted">Votre proposition sera transmise au back-office qui la validera (ou refusera) avant qu'elle n'apparaisse dans le catalogue.</p>
+<form class="card form" method="post" action="/portail/manager/propositions">
+  <label>Intitulé de la formation *<input name="titre" required maxlength="500" value="<%= p.titre || '' %>" placeholder="Ex. Gestion du stress et prévention des RPS"></label>
+  <div class="form-row">
+    <label>Date souhaitée<input name="date_souhaitee" type="datetime-local" value="<%= p.date_souhaitee || '' %>"></label>
+    <label>Durée (heures)<input name="duree_heures" type="number" step="0.5" min="0" value="<%= p.duree_heures || '' %>"></label>
+  </div>
+  <div class="form-row">
+    <label>Montant TTC (€)<input name="prix_ttc" type="number" step="0.01" min="0" value="<%= p.prix_ttc || '' %>" placeholder="Ex. 1500.00"></label>
+    <label>Description<textarea name="description" rows="2"><%= p.description || '' %></textarea></label>
+  </div>
+  <label>Programme / descriptif détaillé<textarea name="programme_texte" rows="6" placeholder="Programme de la formation, objectifs, modalités pédagogiques…"><%= p.programme_texte || '' %></textarea></label>
+  <p>
+    <button class="btn btn-primary" type="submit">Envoyer la proposition</button>
+    <a class="btn" href="/portail/manager/propositions">Annuler</a>
+  </p>
+</form>
+<%- include('../partials/footer') %>

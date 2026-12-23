@@ -1,4 +1,5 @@
 <nav class="page-tabs" aria-label="Paramétrage">
-  <% if (locals.isAdmin) { %><a class="<%= active === 'sso' ? 'active' : '' %>" href="/bo/parametres/sso">🎖️ Attribution des habilitations</a><% } %>
+  <% if (locals.user && (locals.user.role === 'admin' || locals.user.role === 'backoffice')) { %><a class="<%= active === 'sso' ? 'active' : '' %>" href="/bo/parametres/sso">🎖️ Attribution des habilitations</a><% } %>
+  <% if (locals.isAdmin) { %><a class="<%= active === 'ldap' ? 'active' : '' %>" href="/bo/parametres/ldap">🗄️ Connexion AD (LDAP)</a><% } %>
   <a class="<%= active === 'impersonate' ? 'active' : '' %>" href="/bo/parametres/impersonate">🕵️ Prendre l'identité</a>
 </nav>

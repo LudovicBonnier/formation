@@ -1,0 +1,47 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📥 Propositions de formation <% if (nbAttente > 0) { %><span class="badge badge-en_attente"><%= nbAttente %> en attente</span><% } %></h1>
+<p class="inline-form">
+  <a class="btn <%= filtre === '' ? 'btn-primary' : '' %>" href="/bo/propositions">Toutes</a>
+  <a class="btn <%= filtre === 'en_attente' ? 'btn-primary' : '' %>" href="/bo/propositions?statut=en_attente">En attente</a>
+  <a class="btn <%= filtre === 'validee' ? 'btn-primary' : '' %>" href="/bo/propositions?statut=validee">Validées</a>
+  <a class="btn <%= filtre === 'refusee' ? 'btn-primary' : '' %>" href="/bo/propositions?statut=refusee">Refusées</a>
+</p>
+<% if (!propositions.length) { %>
+  <p class="muted">Aucune proposition.</p>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>Manager</th><th>Proposition</th><th>Date souhaitée</th><th>Durée (h)</th><th>Montant TTC</th><th>Statut</th><th>Traité par</th><th>Actions</th></tr></thead>
+  <tbody>
+  <% propositions.forEach(p => { %>
+    <tr>
+      <td><%= p.manager_prenom %> <%= p.manager_nom %><br><small class="muted"><%= p.manager_email %></small></td>
+      <td><strong><%= p.titre %></strong>
+        <% if (p.description) { %><br><small class="muted"><%= p.description %></small><% } %>
+        <% if (p.programme_texte) { %><details><summary>Programme</summary><pre style="white-space:pre-wrap;max-width:420px"><%= p.programme_texte %></pre></details><% } %>
+        <% if (p.reponse) { %><br><small><strong>Réponse :</strong> <%= p.reponse %></small><% } %>
+        <% if (p.formation_id) { %><br><small><a href="/bo/formations/<%= p.formation_id %>">Formation créée : <%= p.formation_titre || ('#' + p.formation_id) %></a></small><% } %>
+      </td>
+      <td><%= fmtDateTime(p.date_souhaitee) || '—' %></td>
+      <td><%= p.duree_heures || '—' %></td>
+      <td><%= p.prix_ttc != null ? p.prix_ttc.toFixed(2) + ' €' : '—' %></td>
+      <td><span class="badge badge-<%= p.statut %>"><%= p.statut %></span></td>
+      <td><%= p.traite_prenom ? p.traite_prenom + ' ' + p.traite_nom : '—' %><br><small class="muted"><%= fmtDateTime(p.updated_at) %></small></td>
+      <td>
+        <% if (p.statut === 'en_attente') { %>
+        <form method="post" action="/bo/propositions/<%= p.id %>/valider" class="inline-form" style="margin-bottom:6px" onsubmit="return confirm('Valider cette proposition ? Une formation (et une session à la date souhaitée) sera créée.')">
+          <input name="reponse" placeholder="commentaire (optionnel)" style="width:180px">
+          <button class="btn btn-small btn-primary">✅ Valider</button>
+        </form>
+        <form method="post" action="/bo/propositions/<%= p.id %>/refuser" class="inline-form" onsubmit="return confirm('Refuser cette proposition ?')">
+          <input name="reponse" placeholder="motif du refus" style="width:180px">
+          <button class="btn btn-small btn-danger">✖ Refuser</button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

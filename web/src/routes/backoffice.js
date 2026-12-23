@@ -409,7 +409,24 @@ router.post('/parametres/sso', requireAdmin, async (req, res) => {
   await settings.set('oidc_groups_manager', merge(b.manager_groups, b.manager_groups_new));
   // back-office (profil technique des gestionnaires de formation) : champ avancé
   await settings.set('oidc_backoffice_groups', merge(b.backoffice_groups, b.backoffice_groups_new));
-  // Annuaire AD (LDAP) : lu depuis le paramétrage admin, repli sur .env
+  require('../ldap').invalidateCache();
+  res.redirect('/bo/parametres/sso?saved=1');
+});
+
+// ---------- Connexion annuaire AD (LDAP) : onglet dédié, admin uniquement ----------
+router.get('/parametres/ldap', requireAdmin, async (req, res) => {
+  const settings = require('../settings');
+  const s = await settings.getAll();
+  res.render('backoffice/ldap', {
+    titre: 'Connexion à l\'annuaire AD',
+    s,
+    saved: req.query.saved === '1',
+  });
+});
+
+router.post('/parametres/ldap', requireAdmin, async (req, res) => {
+  const settings = require('../settings');
+  const b = req.body;
   await settings.set('ldap_url', String(b.ldap_url || '').trim());
   await settings.set('ldap_base_dn', String(b.ldap_base_dn || '').trim());
   await settings.set('ldap_bind_dn', String(b.ldap_bind_dn || '').trim());
@@ -419,7 +436,7 @@ router.post('/parametres/sso', requireAdmin, async (req, res) => {
   await settings.set('ldap_email_domain', String(b.ldap_email_domain || 'adapei42.fr').trim() || 'adapei42.fr');
   await settings.set('ldap_search_size', String(b.ldap_search_size || '2000').trim() || '2000');
   require('../ldap').invalidateCache();
-  res.redirect('/bo/parametres/sso?saved=1');
+  res.redirect('/bo/parametres/ldap?saved=1');
 });
 
 // ---------- Prise d'identité (impersonate, façon GLPI « personnifier ») ----------

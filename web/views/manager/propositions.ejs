@@ -1,0 +1,26 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>💡 <%= titre %></h1>
+<p><a class="btn btn-primary" href="/portail/manager/propositions/new">➕ Proposer une formation</a></p>
+<% if (!propositions.length) { %>
+  <p class="muted">Aucune proposition pour le moment. Cliquez sur « Proposer une formation » pour soumettre une demande au back-office.</p>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>Titre</th><th>Date souhaitée</th><th>Durée (h)</th><th>Montant TTC (€)</th><th>Statut</th><th>Réponse du back-office</th><th>Formation créée</th><th>Proposée le</th></tr></thead>
+  <tbody>
+  <% propositions.forEach(p => { %>
+    <tr>
+      <td><strong><%= p.titre %></strong><% if (p.description) { %><br><small class="muted"><%= p.description %></small><% } %></td>
+      <td><%= fmtDateTime(p.date_souhaitee) || '—' %></td>
+      <td><%= p.duree_heures || '—' %></td>
+      <td><%= p.prix_ttc != null ? p.prix_ttc.toFixed(2) + ' €' : '—' %></td>
+      <td><span class="badge badge-<%= p.statut %>"><%= p.statut %></span></td>
+      <td><%= p.reponse || '—' %><% if (p.traite_prenom) { %><br><small class="muted">par <%= p.traite_prenom %> <%= p.traite_nom %></small><% } %></td>
+      <td><% if (p.formation_id) { %><a href="/bo/formations/<%= p.formation_id %>"><%= p.formation_titre || ('#' + p.formation_id) %></a><% } else { %>—<% } %></td>
+      <td><%= fmtDateTime(p.created_at) %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>
