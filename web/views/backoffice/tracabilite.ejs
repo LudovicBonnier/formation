@@ -3,7 +3,7 @@
 <h1>🧾 Tracabilité</h1>
 <p class="muted"><%= total %> événement(s) journalisé(s) — connexions (local + SSO), créations/modifications/suppressions de formations, inscriptions, annulations, vœux, prises d'identité.</p>
 
-<form method="get" class="card form inline-form" style="flex-wrap:wrap;margin-bottom:14px">
+<form method="get" class="card filters-bar">
   <label>Action
     <select name="action"><option value="">— toutes —</option>
       <% actions.forEach(a => { %><option value="<%= a %>" <%= f.action === a ? 'selected' : '' %>><%= a %></option><% }) %>

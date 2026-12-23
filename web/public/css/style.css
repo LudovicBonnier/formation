@@ -76,6 +76,10 @@ body {
 .form input, .form select, .form textarea { padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-weight: 400; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .inline-form { display: inline-flex; gap: 8px; align-items: center; }
+/* barre de filtres en pleine largeur (ex. traçabilité) */
+.filters-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; width: 100%; max-width: none; margin-bottom: 14px; }
+.filters-bar label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; }
+.filters-bar input, .filters-bar select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
 .inline-form input, .inline-form select { padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
 .btn-small { padding: 5px 10px; font-size: 12px; }
 .btn-danger { background: #dc2626; color: #fff; }
