@@ -23,11 +23,23 @@ router.get('/', async (req, res) => {
       CASE WHEN s.places_max>0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
     FROM sessions s JOIN formations f ON f.id=s.formation_id
     WHERE s.statut IN ('planifiee','ouverte') ORDER BY s.date_debut LIMIT 30`);
-  // Candidats à rattacher : annuaire AD uniquement (groupés par Service)
+  // Candidats à rattacher : annuaire AD uniquement (groupés par Service).
+  // Par défaut : même pôle/plateforme que le manager ; bouton pour tout dérouler.
   const ldap = require('../ldap');
   const adUsers = await ldap.listAdUsers();
-  const adOnly = adUsers.map((a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service, pole: a.pole }));
-  res.render('manager/accueil', { titre: 'Portail manager', equipe, voeux, sessions, adGroups: ldap.groupByService(adOnly), adEnabled: await ldap.configured() });
+  const mapAd = (a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service, pole: a.pole });
+  const monPole = (req.user.pole || '').toUpperCase();
+  const maPlateforme = (req.user.plateforme || '').toUpperCase();
+  const memePole = adUsers.filter((a) => monPole && (a.pole || '').toUpperCase() === monPole
+    || maPlateforme && (a.service || '').toUpperCase().includes(maPlateforme));
+  res.render('manager/accueil', {
+    titre: 'Portail manager', equipe, voeux, sessions,
+    monPole,
+    poleGroups: ldap.groupByService(memePole.map(mapAd)),
+    allGroups: ldap.groupByService(adUsers.map(mapAd)),
+    nbPole: memePole.length, nbAll: adUsers.length,
+    adEnabled: await ldap.configured(),
+  });
 });
 
 // ---------- Gérer mon équipe : ajouter / retirer un salarié ----------

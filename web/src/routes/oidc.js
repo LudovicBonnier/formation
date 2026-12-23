@@ -49,8 +49,10 @@ function groupsOf(claims, claim) {
 // Mapping de rôles lu en base (modifiable depuis le portail admin), fallback sur l'env.
 // Précedence : admin > backoffice > formateur > manager > salarie (défaut)
 function poleFromGroups(groups) {
-  const g = (groups || []).find((x) => /^GU-POLE-/i.test(String(x)));
-  return g ? String(g).replace(/^GU-POLE-/i, '').toUpperCase() : null;
+  const g = (groups || []).find((x) => /^GU-/i.test(String(x)));
+  if (!g) return null;
+  // GU-Stephanois-NOA -> STEPHANOIS ; GU-POLE-X -> X (suffixe de rôle retiré)
+  return String(g).replace(/^GU-(POLE-)?/i, '').replace(/-[A-Z]{2,4}$/, '').toUpperCase();
 }
 
 async function roleFromClaims(claims) {

@@ -48,13 +48,14 @@
 <form method="post" action="/portail/manager/equipe/ajouter" class="card form" data-multi>
   <div class="inline-form" style="flex-wrap:wrap">
     <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, pôle, matricule…)" autocomplete="off" style="min-width:240px">
-    <span class="muted">maintenez Ctrl/Cmd pour choisir plusieurs salariés</span>
+    <button type="button" id="btn-all" class="btn btn-small">🔓 Tous les salariés (<%= nbAll %>)</button>
+    <span class="muted">par défaut : mon pôle<%= monPole ? ' ('+monPole+')' : '' %> uniquement (<%= nbPole %>) — Ctrl/Cmd pour multi-sélection</span>
   </div>
-  <select id="cand-select" multiple size="10" required style="width:100%;max-width:640px;margin-top:6px">
-    <% if (locals.adGroups && adGroups.length) { %>
-      <% adGroups.forEach(g => { %>
+  <select id="cand-select" multiple size="10" required style="width:100%;margin-top:6px">
+    <% if (locals.allGroups && allGroups.length) { %>
+      <% allGroups.forEach(g => { %>
       <optgroup label="<%= g.service %> (<%= g.users.length %>)">
-        <% g.users.forEach(u => { %><option value="" data-email="<%= u.email %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %></option><% }) %>
+        <% g.users.forEach(u => { const mine = monPole && (u.pole||'').toUpperCase() === monPole; %><option value="" data-email="<%= u.email %>" data-mine="<%= mine ? '1' : '0' %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %><%= mine ? '' : ' — pôle '+(u.pole||'?') %></option><% }) %>
       </optgroup>
       <% }) %>
     <% } %>
@@ -67,20 +68,30 @@
 document.addEventListener('DOMContentLoaded', () => {
   const filter = document.getElementById('cand-filter');
   const select = document.getElementById('cand-select');
+  const btnAll = document.getElementById('btn-all');
   if (!filter || !select) return;
-  filter.addEventListener('input', () => {
+  let showAll = false;
+  const apply = () => {
     const q = filter.value.trim().toLowerCase();
     let n = 0;
     select.querySelectorAll('option[data-search]').forEach((o) => {
-      const show = !q || o.dataset.search.includes(q);
+      const show = (!q || o.dataset.search.includes(q)) && (showAll || o.dataset.mine === '1');
       o.style.display = show ? '' : 'none';
       if (show) n++;
     });
     select.querySelectorAll('optgroup').forEach((g) => {
       g.style.display = Array.from(g.querySelectorAll('option[data-search]')).some((o) => o.style.display !== 'none') ? '' : 'none';
     });
-    filter.placeholder = '🔍 Filtrer… (' + n + ')';
+    filter.placeholder = '🔍 Filtrer… (' + n + ' salarié(s))';
+  };
+  filter.addEventListener('input', apply);
+  if (btnAll) btnAll.addEventListener('click', () => {
+    showAll = !showAll;
+    btnAll.textContent = showAll ? '🔒 Replier (mon pôle uniquement)' : '🔓 Tous les salariés';
+    btnAll.classList.toggle('btn-primary', showAll);
+    apply();
   });
+  apply();
   const form = document.querySelector('form[data-multi]');
   if (form) form.addEventListener('submit', () => {
     const out = form.querySelector('.emails-out');

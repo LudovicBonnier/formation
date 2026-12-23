@@ -97,15 +97,13 @@ async function listAdUsers() {
       .filter((e) => e.mail)
       .map((e) => {
         const groups = Array.isArray(e.memberOf) ? e.memberOf : (e.memberOf ? [e.memberOf] : []);
-        // pôle = groupe GU-<Pôle> situé dans l'OU "Poles", ou groupe GU-POLE-<...>
-        const dn = String(e.dn || '');
+        // pôle = groupe GU-<Pôle>[-<Rôle>] situé dans l'OU "Poles", ou groupe GU-POLE-<...>
+        // on enlève le préfixe GU- puis un éventuel suffixe de rôle (-NOA, -SEC, -CS…)
         let pole = '';
         const gInPoles = groups.find((x) => /,OU=Poles,/i.test(String(x)) && /^CN=GU-/i.test(String(x)));
-        if (gInPoles) pole = String(gInPoles).split(',')[0].replace(/^CN=GU-/i, '');
-        else {
-          const gPole = groups.find((x) => /^CN=GU-POLE-/i.test(String(x)));
-          if (gPole) pole = String(gPole).replace(/^CN=GU-POLE-/i, '').split(',')[0];
-        }
+        const gPole = groups.find((x) => /^CN=GU-POLE-/i.test(String(x)));
+        const cn = (gInPoles || gPole || '').split(',')[0].replace(/^CN=GU-(POLE-)?/i, '');
+        pole = cn.replace(/-[A-Z]{2,4}$/, '');
         return {
           email: String(e.mail).toLowerCase(),
           nom: String(e.sn || '').toUpperCase(),
