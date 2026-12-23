@@ -9,8 +9,10 @@
 
 <% if (!adEnabled) { %><div class="alert alert-error">Annuaire AD non configuré — voir le paramétrage (section LDAP).</div><% } %>
 
+<div class="imp-grid">
+<div class="imp-left">
 <h2>Choisir un utilisateur de l'annuaire AD</h2>
-<form method="get" action="/bo/parametres/impersonate" class="card form" style="max-width:720px">
+<form method="get" action="/bo/parametres/impersonate" class="card form">
   <input type="search" id="ad-filter" placeholder="🔍 Filtrer (nom, prénom, matricule, service, email…)" autocomplete="off" style="width:100%;margin-bottom:8px">
   <select name="email" id="ad-select" size="12" style="width:100%" onchange="this.form.submit()">
     <option value="">— sélectionner un utilisateur —</option>
@@ -20,11 +22,12 @@
     </optgroup>
     <% }) %>
   </select>
-  <p class="muted">La sélection affiche le profil ci-dessous.</p>
+  <p class="muted">La sélection affiche le profil à droite.</p>
 </form>
-
+</div>
+<div class="imp-right">
 <% if (profil && profil.ad) { %>
-<div class="card" style="max-width:720px;margin-top:14px">
+<div class="card">
   <h2 style="margin-top:0">👤 <%= profil.ad.nom %> <%= profil.ad.prenom %></h2>
   <table class="table">
     <tr><th>Email</th><td><%= profil.ad.email %></td></tr>
@@ -42,6 +45,9 @@
   </form>
 </div>
 <% } %>
+
+</div><!-- /imp-right -->
+</div><!-- /imp-grid -->
 
 <h2 style="margin-top:24px">🧾 Historique des prises d'identité</h2>
 <% if (!historique.length) { %><p class="muted">Aucune.</p><% } else { %>
