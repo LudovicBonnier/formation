@@ -275,6 +275,49 @@ router.get('/voeux', async (req, res) => {
   res.render('backoffice/voeux', { titre: 'Vœux de formation', voeux, filtre });
 });
 
+// ---------- Propositions de formation des managers ----------
+router.get('/propositions', async (req, res) => {
+  const filtre = req.query.statut || '';
+  const where = filtre ? 'WHERE p.statut=?' : '';
+  const params = filtre ? [filtre] : [];
+  const propositions = await db.all(`SELECT p.*, m.nom AS manager_nom, m.prenom AS manager_prenom, m.email AS manager_email,
+      t.nom AS traite_nom, t.prenom AS traite_prenom, f.titre AS formation_titre
+    FROM formation_propositions p
+    JOIN users m ON m.id = p.manager_id
+    LEFT JOIN users t ON t.id = p.traite_par
+    LEFT JOIN formations f ON f.id = p.formation_id
+    ${where} ORDER BY (p.statut='en_attente') DESC, p.created_at DESC`, params);
+  const nbAttente = (await db.get(`SELECT COUNT(*) AS n FROM formation_propositions WHERE statut='en_attente'`)).n;
+  res.render('backoffice/propositions', { titre: 'Propositions de formation', propositions, filtre, nbAttente });
+});
+
+// Valider : crée la formation (et une session à la date souhaitée) puis marque la proposition validée
+router.post('/propositions/:id/valider', async (req, res) => {
+  const p = await db.get('SELECT * FROM formation_propositions WHERE id=?', [req.params.id]);
+  if (!p || p.statut !== 'en_attente') return res.redirect('/bo/propositions');
+  const r = await db.run(`INSERT INTO formations (titre, description, duree_heures, prix_ttc, statut, created_by)
+    VALUES (?,?,?,?, 'brouillon', ?)`,
+    [p.titre, p.programme_texte || p.description, p.duree_heures, p.prix_ttc, req.user.id]);
+  const formationId = r.lastID;
+  if (p.date_souhaitee) {
+    await db.run(`INSERT INTO sessions (formation_id, date_debut, statut) VALUES (?, ?, 'planifiee')`,
+      [formationId, p.date_souhaitee]);
+  }
+  await db.run(`UPDATE formation_propositions SET statut='validee', traite_par=?, formation_id=?, reponse=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+    [req.user.id, formationId, req.body.reponse || null, p.id]);
+  await require('../audit').log(req, 'proposition_valider', 'formation_proposition', p.id, { titre: p.titre, formation_id: formationId });
+  res.redirect('/bo/formations/' + formationId);
+});
+
+router.post('/propositions/:id/refuser', async (req, res) => {
+  const p = await db.get('SELECT * FROM formation_propositions WHERE id=?', [req.params.id]);
+  if (!p || p.statut !== 'en_attente') return res.redirect('/bo/propositions');
+  await db.run(`UPDATE formation_propositions SET statut='refusee', traite_par=?, reponse=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+    [req.user.id, req.body.reponse || null, p.id]);
+  await require('../audit').log(req, 'proposition_refuser', 'formation_proposition', p.id, { titre: p.titre, reponse: req.body.reponse || null });
+  res.redirect('/bo/propositions');
+});
+
 // ---------- Paramètres SSO (admin uniquement) ----------
 function requireAdmin(req, res, next) {
   if (req.user.role !== 'admin') return res.status(403).render('error', { code: 403, message: 'Réservé au rôle admin.' });

@@ -157,3 +157,23 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_logs(ts);
 CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs(action);
+
+-- Propositions de formation soumises par les managers, à valider par le back-office
+CREATE TABLE IF NOT EXISTS formation_propositions (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  manager_id      INTEGER NOT NULL REFERENCES users(id),
+  titre           TEXT NOT NULL,
+  description     TEXT,
+  date_souhaitee  TEXT,
+  duree_heures    REAL,
+  prix_ttc        REAL,
+  programme_texte TEXT,
+  statut          TEXT NOT NULL DEFAULT 'en_attente',
+  traite_par      INTEGER REFERENCES users(id),
+  formation_id    INTEGER REFERENCES formations(id),
+  reponse         TEXT,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_prop_statut ON formation_propositions(statut);
+CREATE INDEX IF NOT EXISTS idx_prop_manager ON formation_propositions(manager_id);

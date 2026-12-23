@@ -158,4 +158,33 @@ router.post('/inscriptions/:id/annuler', async (req, res) => {
   res.redirect('/portail/manager/sessions/' + i.session_id);
 });
 
+// ---------- Propositions de formation (à valider par le back-office) ----------
+router.get('/propositions', async (req, res) => {
+  const rows = await db.all(`SELECT p.*, t.nom AS traite_nom, t.prenom AS traite_prenom, f.titre AS formation_titre
+    FROM formation_propositions p
+    LEFT JOIN users t ON t.id = p.traite_par
+    LEFT JOIN formations f ON f.id = p.formation_id
+    WHERE p.manager_id = ?
+    ORDER BY (p.statut='en_attente') DESC, p.created_at DESC`, [req.user.id]);
+  res.render('manager/propositions', { titre: 'Mes propositions de formation', propositions: rows });
+});
+
+router.get('/propositions/new', (req, res) => {
+  res.render('manager/proposition-form', { titre: 'Proposer une formation', p: {} });
+});
+
+router.post('/propositions', async (req, res) => {
+  const b = req.body;
+  if (!b.titre || !b.titre.trim()) return res.redirect('/portail/manager/propositions/new');
+  const r = await db.run(`INSERT INTO formation_propositions
+    (manager_id, titre, description, date_souhaitee, duree_heures, prix_ttc, programme_texte, statut)
+    VALUES (?,?,?,?,?,?,?,'en_attente')`,
+    [req.user.id, b.titre.trim(), b.description || null, b.date_souhaitee || null,
+     b.duree_heures ? parseFloat(b.duree_heures) : null,
+     b.prix_ttc ? parseFloat(b.prix_ttc) : null,
+     b.programme_texte || null]);
+  await require('../audit').log(req, 'proposition_creer', 'formation_proposition', r.lastID, { titre: b.titre.trim() });
+  res.redirect('/portail/manager/propositions');
+});
+
 module.exports = router;

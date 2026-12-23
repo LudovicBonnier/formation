@@ -160,3 +160,23 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_audit_ts ON audit_logs(ts);
 CREATE INDEX idx_audit_action ON audit_logs(action);
+
+-- Propositions de formation soumises par les managers, à valider par le back-office
+CREATE TABLE IF NOT EXISTS formation_propositions (
+  id              INT AUTO_INCREMENT PRIMARY KEY,
+  manager_id      INT NOT NULL REFERENCES users(id),
+  titre           VARCHAR(500) NOT NULL,
+  description     TEXT,
+  date_souhaitee  DATETIME,
+  duree_heures    DOUBLE,
+  prix_ttc        DOUBLE,
+  programme_texte TEXT,
+  statut          ENUM('en_attente','validee','refusee') NOT NULL DEFAULT 'en_attente',
+  traite_par      INT NULL REFERENCES users(id),
+  formation_id    INT NULL REFERENCES formations(id),
+  reponse         TEXT,
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE INDEX idx_prop_statut ON formation_propositions(statut);
+CREATE INDEX idx_prop_manager ON formation_propositions(manager_id);

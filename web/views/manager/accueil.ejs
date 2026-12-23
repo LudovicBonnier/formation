@@ -1,6 +1,8 @@
 <%- include('../partials/head', { titre }) %>
 <%- include('../partials/header') %>
 <h1>🧑‍💼 <%= titre %></h1>
+<p><a class="btn btn-primary" href="/portail/manager/propositions/new">💡 Proposer une formation au back-office</a>
+   <a class="btn" href="/portail/manager/propositions">Voir mes propositions</a></p>
 
 <h2>💌 Vœux de mon équipe (<%= voeux.filter(v => v.statut === 'en_attente').length %> en attente)</h2>
 <% if (voeux.length === 0) { %><p class="muted">Aucun vœu.</p><% } else { %>
