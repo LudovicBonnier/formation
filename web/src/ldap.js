@@ -213,8 +213,14 @@ function groupByService(users) {
     map.get(s).push(u);
   }
   return Array.from(map.entries())
-    .sort((a, b) => a[0].localeCompare(b[0], 'fr'))
-    .map(([service, list]) => ({ service, users: list }));
+    .map(([service, list]) => {
+      list.sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr')
+        || String(a.prenom || '').localeCompare(String(b.prenom || ''), 'fr'));
+      const pole = (list.find((u) => u.pole) || {}).pole || '';
+      return { service, pole, users: list };
+    })
+    // classement : d'abord par plateforme (pole), puis par service, ordre alphabétique
+    .sort((a, b) => a.pole.localeCompare(b.pole, 'fr') || a.service.localeCompare(b.service, 'fr'));
 }
 
 module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService };
