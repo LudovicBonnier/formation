@@ -49,12 +49,13 @@
   <p class="muted">Les formateurs sont des <strong>salariés du portail</strong> (ou formateurs externes créés depuis une formation). Ils accèdent à la feuille d'émargement de leurs sessions.</p>
   <% if (!formateurs.length) { %><p class="muted">Aucun formateur pour le moment.</p><% } else { %>
   <table class="table">
-    <thead><tr><th>Nom</th><th>Email</th><th>Établissement</th><th></th></tr></thead>
+    <thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Société / Établissement</th><th></th></tr></thead>
     <tbody>
     <% formateurs.forEach(f => { %>
       <tr>
         <td><%= f.prenom %> <%= f.nom %> <% if (f.externe) { %><span class="badge badge-role-formateur">externe</span><% } %></td>
         <td><%= f.email %></td>
+        <td><%= f.telephone || '—' %></td>
         <td><%= f.etablissement || '—' %></td>
         <td>
           <form method="post" action="/bo/parametres/formateurs/<%= f.id %>/retirer" class="inline-form" onsubmit="return confirm('Retirer <%= f.prenom %> <%= f.nom %> du rôle formateur ?')">
@@ -84,6 +85,22 @@
     </select>
     <button class="btn btn-small btn-primary" type="submit">➕ Ajouter</button>
   </form>
+
+  <details class="card" style="margin-top:12px">
+    <summary style="cursor:pointer;font-weight:700">➕ Ajouter un formateur externe (non salarié ADAPEI)</summary>
+    <form method="post" action="/bo/parametres/formateurs/externe" class="form" style="margin-top:10px">
+      <div class="form-row">
+        <label>Nom *<input name="nom" required></label>
+        <label>Prénom *<input name="prenom" required></label>
+      </div>
+      <div class="form-row">
+        <label>Email *<input name="email" type="email" required placeholder="prenom.nom@societe.fr"></label>
+        <label>Téléphone<input name="telephone" placeholder="06 …"></label>
+      </div>
+      <label>Société / organisme *<input name="societe" required placeholder="ex. Cabinet XYZ"></label>
+      <p><button class="btn btn-primary" type="submit">Créer le formateur externe</button></p>
+    </form>
+  </details>
   </section>
 
 
