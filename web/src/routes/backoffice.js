@@ -226,7 +226,7 @@ router.post('/users/ad-create', async (req, res) => {
   const ex = await db.get('SELECT id FROM users WHERE email=?', [email]);
   if (!ex) {
     const hash = hashPassword(crypto.randomBytes(24).toString('hex'));
-    await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, pole) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
+    await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, pole) VALUES (?,?,?,?, 'salarie', 1, ?, ?)`,
       [email, hash, ad.nom.toUpperCase(), ad.prenom, (ad.etablissement || ad.service || null), ad.pole || null]);
     await require('../audit').log(req, 'user_creer_ad', 'user', null, { email });
   }

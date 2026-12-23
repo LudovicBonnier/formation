@@ -66,13 +66,17 @@ router.post('/equipe/ajouter', async (req, res) => {
         const ad = (await require('../ldap').listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email) || {};
         const salt = crypto.randomBytes(16).toString('hex');
         const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
-        const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, manager_id) VALUES (?,?,?, 'salarie', 1, ?, ?)`,
+        const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement, manager_id) VALUES (?,?,?,?, 'salarie', 1, ?, ?)`,
           [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null), req.user.id]);
         u = { id: r.lastID };
       }
       if (u) await db.run('UPDATE users SET manager_id=? WHERE id=? AND actif=1', [req.user.id, u.id]);
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) {
+    console.error('[manager] equipe/ajouter en erreur:', e.message);
+    await require('../audit').log(req, 'equipe_ajouter_erreur', 'user', null, { erreur: e.message, emails: req.body.emails || '' }).catch(() => {});
+  }
+  await require('../audit').log(req, 'equipe_ajouter', 'user', null, { emails: String(req.body.emails || ''), ids: String(req.body.user_id || '') }).catch(() => {});
   res.redirect('/portail/manager/');
 });
 
@@ -155,7 +159,7 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
       const ad = (await require('../ldap').listAdUsers()).find((a) => String(a.email || '').toLowerCase() === email) || {};
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
-      const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?,?,'salarie',1,?)`,
+      const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, etablissement) VALUES (?,?,?,?, 'salarie', 1, ?)`,
         [email, hash, (ad.nom || email.split('@')[0]).toUpperCase(), ad.prenom || '', (ad.etablissement || ad.service || null)]);
       u = { id: r.lastID };
     }
