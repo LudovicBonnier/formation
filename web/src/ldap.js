@@ -249,4 +249,33 @@ async function ancestorGroups(email) {
   }
 }
 
-module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups };
+// Groupe "plateforme" (GU-Pole-*) de l'utilisateur, trouvé dans ses groupes parents (récursif)
+async function poleGroupOf(email) {
+  const anc = await ancestorGroups(email);
+  return anc.find((g) => /^GU-Pole-.+/i.test(String(g))) || null;
+}
+
+// Emails des membres (récursif, IN_CHAIN) d'un groupe AD — ex. tous les salariés de la plateforme GU-Pole-DP
+async function membersOfGroupRecursive(groupCn) {
+  try {
+    const cfg = await getConfig();
+    if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return new Set();
+    const client = new Client({ url: cfg.url, timeout: 8000, connectTimeout: 8000, tlsOptions: { rejectUnauthorized: false } });
+    await client.bind(cfg.bindDn, cfg.bindPassword);
+    const { searchEntries: grp } = await client.search(cfg.baseDn, {
+      filter: `(&(objectClass=group)(cn=${escFilter(groupCn)}))`, scope: 'sub', attributes: ['dn'],
+    });
+    if (!grp.length) { await client.unbind(); return new Set(); }
+    const { searchEntries } = await client.search(cfg.baseDn, {
+      filter: `(&(objectClass=user)(mail=*)(memberOf:1.2.840.113556.1.4.1941:=${escFilter(grp[0].dn)}))`,
+      scope: 'sub', attributes: ['mail'], sizeLimit: cfg.sizeLimit || 2000,
+    });
+    await client.unbind();
+    return new Set(searchEntries.map((e) => String(e.mail || '').toLowerCase()).filter(Boolean));
+  } catch (e) {
+    console.error('[ldap] membersOfGroupRecursive:', e.message);
+    return new Set();
+  }
+}
+
+module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups, poleGroupOf, membersOfGroupRecursive };

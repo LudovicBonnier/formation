@@ -51,13 +51,13 @@
   <div class="inline-form" style="flex-wrap:wrap">
     <input type="search" id="cand-filter" placeholder="🔍 Filtrer (nom, plateforme, matricule…)" autocomplete="off" style="min-width:240px">
     <button type="button" id="btn-all" class="btn btn-small">🔓 Tous les salariés (<%= nbAll %>)</button>
-    <span class="muted">par défaut : ma plateforme<%= monPole ? ' ('+monPole+')' : '' %> uniquement (<%= nbPole %>) — Ctrl/Cmd pour multi-sélection</span>
+    <span class="muted">par défaut : ma plateforme<%= monPole ? ' ('+String(monPole).replace(/^GU-Pole-/i,'')+')' : '' %> uniquement (<%= nbPole %>) — Ctrl/Cmd pour multi-sélection</span>
   </div>
   <select id="cand-select" multiple size="10" required style="width:100%;margin-top:6px">
     <% if (locals.allGroups && allGroups.length) { %>
       <% allGroups.forEach(g => { %>
       <optgroup label="<%= g.service %> (<%= g.users.length %>)">
-        <% g.users.forEach(u => { const mine = monPole && (u.pole||'').toUpperCase() === monPole; %><option value="" data-email="<%= u.email %>" data-mine="<%= mine ? '1' : '0' %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %><%= mine ? '' : ' — plateforme '+(u.pole||'?') %></option><% }) %>
+        <% g.users.forEach(u => { const mine = (locals.mineEmailsArr || []).includes(String(u.email || '').toLowerCase()); %><option value="" data-email="<%= u.email %>" data-mine="<%= mine ? '1' : '0' %>" data-search="<%= (u.nom+' '+u.prenom+' '+(u.matricule||'')+' '+u.email+' '+(u.pole||'')+' '+g.service).toLowerCase() %>"><%= u.nom %> <%= u.prenom %><%= u.matricule ? ' — mat. '+u.matricule : '' %><%= mine ? '' : ' — plateforme '+(u.pole||'?') %></option><% }) %>
       </optgroup>
       <% }) %>
     <% } %>

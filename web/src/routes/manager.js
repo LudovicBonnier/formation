@@ -30,11 +30,20 @@ router.get('/', async (req, res) => {
   const mapAd = (a) => ({ email: a.email, nom: a.nom, prenom: a.prenom, matricule: a.matricule, service: a.service, pole: a.pole });
   const monPole = (req.user.pole || '').toUpperCase();
   const maPlateforme = (req.user.plateforme || '').toUpperCase();
-  const memePole = adUsers.filter((a) => monPole && (a.pole || '').toUpperCase() === monPole
-    || maPlateforme && (a.service || '').toUpperCase().includes(maPlateforme));
+  // Plateforme du manager = son groupe GU-Pole-* (récursif) ; repli sur comparaison texte du pôle
+  const poleGroup = await ldap.poleGroupOf(req.user.email);
+  let mineEmails;
+  if (poleGroup) {
+    mineEmails = await ldap.membersOfGroupRecursive(poleGroup);
+  } else {
+    mineEmails = new Set(adUsers.filter((a) => monPole && (a.pole || '').toUpperCase() === monPole
+      || maPlateforme && (a.service || '').toUpperCase().includes(maPlateforme)).map((a) => String(a.email || '').toLowerCase()));
+  }
+  const memePole = adUsers.filter((a) => mineEmails.has(String(a.email || '').toLowerCase()));
   res.render('manager/accueil', {
     titre: 'Portail manager', equipe, voeux, sessions,
-    monPole,
+    monPole: poleGroup || monPole,
+    mineEmailsArr: [...mineEmails],
     poleGroups: ldap.groupByService(memePole.map(mapAd)),
     allGroups: ldap.groupByService(adUsers.map(mapAd)),
     nbPole: memePole.length, nbAll: adUsers.length,
@@ -91,17 +100,24 @@ router.get('/sessions/:id', async (req, res) => {
   const inscrits = await db.all(`SELECT i.id AS inscription_id, i.statut, u.id AS user_id, u.nom, u.prenom, u.email, u.pole
     FROM inscriptions i JOIN users u ON u.id=i.user_id WHERE i.session_id=? ORDER BY u.nom`, [s.id]);
   const monPole = req.user.pole || null;
-  // Listes 100 % annuaire AD : par défaut uniquement le même pôle (GU-POLE-*) que le manager,
+  // Listes 100 % annuaire AD : par défaut uniquement la même plateforme (groupe GU-Pole-*, récursif) que le manager,
   // non encore inscrits à cette session (par email).
   const ldap = require('../ldap');
   const adUsers = await ldap.listAdUsers();
   const inscritEmails = new Set(inscrits.filter((i) => i.statut === 'inscrite').map((i) => i.email.toLowerCase()));
   const dispo = adUsers.filter((a) => !inscritEmails.has(a.email));
-  const equipe = dispo.filter((a) => monPole && a.pole === monPole);
-  const autres = dispo.filter((a) => !monPole || a.pole !== monPole);
+  const poleGroup = await ldap.poleGroupOf(req.user.email);
+  let mineEmails;
+  if (poleGroup) {
+    mineEmails = await ldap.membersOfGroupRecursive(poleGroup);
+  } else {
+    mineEmails = new Set(dispo.filter((a) => monPole && a.pole === monPole).map((a) => String(a.email || '').toLowerCase()));
+  }
+  const equipe = dispo.filter((a) => mineEmails.has(String(a.email || '').toLowerCase()));
+  const autres = dispo.filter((a) => !mineEmails.has(String(a.email || '').toLowerCase()));
   const taux = s.places_max > 0 ? Math.round(100 * inscrits.filter(i => i.statut === 'inscrite').length / s.places_max) : null;
   res.render('manager/session-detail', {
-    titre: 'Session #' + s.id, s, inscrits, monPole, taux,
+    titre: 'Session #' + s.id, s, inscrits, monPole: poleGroup || monPole, taux,
     equipe, autres,
     equipeGroups: ldap.groupByService(equipe),
     autresGroups: ldap.groupByService(autres),
@@ -113,11 +129,15 @@ router.post('/sessions/:id/inscrire', async (req, res) => {
   // Sélection multiple : user_id peut être un tableau ; emails AD séparés par des virgules.
   const ids = (Array.isArray(req.body.user_id) ? req.body.user_id : [req.body.user_id]).filter(Boolean);
   const emails = String(req.body.emails || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-  const cibles = await db.all(`SELECT id, manager_id, pole FROM users WHERE id IN (${ids.map(() => '?').join(',') || '0'}) AND actif=1`, ids);
+  const cibles = await db.all(`SELECT id, email, manager_id, pole FROM users WHERE id IN (${ids.map(() => '?').join(',') || '0'}) AND actif=1`, ids);
+  const ldap = require('../ldap');
+  const poleGroup = await ldap.poleGroupOf(req.user.email);
+  const mineEmails = poleGroup ? await ldap.membersOfGroupRecursive(poleGroup) : null;
   for (const c of cibles) {
     const ok = ['backoffice', 'admin'].includes(req.user.role)
       || c.manager_id === req.user.id
       || (req.user.pole && c.pole === req.user.pole)
+      || (mineEmails && mineEmails.has(String(c.email || '').toLowerCase()))
       || req.body.autres === '1';
     if (!ok) return res.status(403).render('error', { code: 403, message: 'Un des salariés sélectionnés n\'est ni dans votre équipe ni dans votre plateforme.' });
   }
