@@ -62,7 +62,7 @@ router.get('/formations/:id', async (req, res) => {
     SELECT s.*, (SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite') AS inscrits,
            CASE WHEN s.places_max>0 THEN ROUND(100.0*(SELECT COUNT(*) FROM inscriptions i WHERE i.session_id=s.id AND i.statut='inscrite')/s.places_max) ELSE NULL END AS taux
     FROM sessions s WHERE s.formation_id=? ORDER BY s.date_debut`, [f.id]);
-  const users = await db.all('SELECT id, nom, prenom, email, role, externe, etablissement FROM users WHERE actif=1 ORDER BY nom, prenom');
+  const users = await db.all('SELECT id, nom, prenom, email, role, externe, etablissement, organisme FROM users WHERE actif=1 ORDER BY nom, prenom');
   const programme = await db.get(`SELECT id, filename, mime, created_at, LENGTH(data) AS taille, texte
     FROM formation_programmes WHERE formation_id=? ORDER BY id DESC LIMIT 1`, [f.id]);
   res.render('backoffice/formation-detail', { titre: f.titre, f, sessions, users, programme });
@@ -245,8 +245,8 @@ router.post('/users', async (req, res) => {
     return res.status(403).render('error', { code: 403, message: 'Seul un admin peut attribuer le rôle admin.' });
   }
   const pwd = b.password || crypto.randomBytes(8).toString('hex');
-  await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, pole, etablissement, externe, telephone) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.externe ? 1 : 0, b.telephone || null]);
+  await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, manager_id, plateforme, pole, etablissement, externe, telephone, organisme) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [b.email.trim().toLowerCase(), hashPassword(pwd), b.nom, b.prenom, b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.externe ? 1 : 0, b.telephone || null, b.organisme || null]);
   await require('../audit').log(req, 'user_creer', 'user', null, { email: b.email, role: b.role, externe: !!b.externe });
   res.redirect('/bo/users');
 });
@@ -266,11 +266,11 @@ router.post('/users/:id', async (req, res) => {
     return res.status(403).render('error', { code: 403, message: 'Seul un admin peut modifier un compte admin.' });
   }
   if (b.password) {
-    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, externe=?, telephone=?, password_hash=? WHERE id=?`,
-      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, b.externe ? 1 : 0, b.telephone || null, hashPassword(b.password), req.params.id]);
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, externe=?, telephone=?, organisme=?, password_hash=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, b.externe ? 1 : 0, b.telephone || null, b.organisme || null, hashPassword(b.password), req.params.id]);
   } else {
-    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, externe=?, telephone=? WHERE id=?`,
-      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, b.externe ? 1 : 0, b.telephone || null, req.params.id]);
+    await db.run(`UPDATE users SET nom=?, prenom=?, email=?, role=?, manager_id=?, plateforme=?, pole=?, etablissement=?, actif=?, externe=?, telephone=?, organisme=? WHERE id=?`,
+      [b.nom, b.prenom, b.email.trim().toLowerCase(), b.role, b.manager_id || null, b.plateforme, b.pole || null, b.etablissement, b.actif ? 1 : 0, b.externe ? 1 : 0, b.telephone || null, b.organisme || null, req.params.id]);
   }
   res.redirect('/bo/users');
 });
@@ -342,7 +342,7 @@ router.get('/parametres/sso', async (req, res) => {
   const ssoGroups = (await db.all('SELECT name FROM oidc_groups ORDER BY name')).map((g) => g.name);
   const groupes = [...new Set([...adGroups, ...ssoGroups])].sort((a, b) => a.localeCompare(b, 'fr'));
   // Formateurs actuels + salariés pouvant être promus formateur
-  const formateurs = await db.all(`SELECT id, nom, prenom, email, externe, etablissement, telephone FROM users WHERE role='formateur' AND actif=1 ORDER BY nom, prenom`);
+  const formateurs = await db.all(`SELECT id, nom, prenom, email, externe, etablissement, telephone, organisme FROM users WHERE role='formateur' AND actif=1 ORDER BY nom, prenom`);
   const salaries = await db.all(`SELECT id, nom, prenom, email, etablissement FROM users WHERE role='salarie' AND actif=1 ORDER BY nom, prenom`);
   // Listing SSO (annuaire AD) groupé par plateforme, pour proposer aussi les salariés sans compte portail
   const adUsers = await ldap.listAdUsers();
@@ -403,10 +403,10 @@ router.post('/parametres/formateurs/externe', async (req, res) => {
   const crypto = require('crypto');
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = `scrypt:${salt}:${crypto.scryptSync(crypto.randomBytes(24).toString('hex'), salt, 64).toString('hex')}`;
-  const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, externe, etablissement, telephone)
-    VALUES (?,?,?,?,'formateur',1,1,?,?)`,
-    [email, hash, String(b.nom).toUpperCase(), b.prenom, String(b.societe || '').trim() || null, String(b.telephone || '').trim() || null]);
-  await require('../audit').log(req, 'formateur_externe_creer', 'user', r.lastID, { email, societe: b.societe || null });
+  const r = await db.run(`INSERT INTO users (email, password_hash, nom, prenom, role, actif, externe, etablissement, telephone, organisme)
+    VALUES (?,?,?,?,'formateur',1,1,?,?,?)`,
+    [email, hash, String(b.nom).toUpperCase(), b.prenom, String(b.societe || '').trim() || null, String(b.telephone || '').trim() || null, String(b.organisme || b.societe || '').trim() || null]);
+  await require('../audit').log(req, 'formateur_externe_creer', 'user', r.lastID, { email, organisme: b.organisme || b.societe || null });
   res.redirect('/bo/parametres/sso');
 });
 

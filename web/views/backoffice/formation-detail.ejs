@@ -70,7 +70,7 @@
   <div class="form-row">
     <label>Formateur (personnes uniquement)
       <select name="formateur_id"><option value="">—</option>
-        <% users.filter(u => u.role === 'formateur').forEach(u => { %><option value="<%= u.id %>"><%= u.prenom %> <%= u.nom %><%= u.externe ? ' (externe — '+(u.etablissement||'société')+')' : '' %></option><% }) %>
+        <% users.filter(u => u.role === 'formateur').forEach(u => { %><option value="<%= u.id %>"><%= u.prenom %> <%= u.nom %><%= u.externe ? ' (externe — '+(u.organisme||u.etablissement||'société')+')' : '' %></option><% }) %>
       </select>
     </label>
     <label>Statut
@@ -91,7 +91,11 @@
     </div>
     <div class="form-row">
       <label>Email professionnel *<input name="email" type="email" required placeholder="prenom.nom@societe.fr"></label>
-      <label>Société / organisme <input name="etablissement" placeholder="ex. Cabinet X"></label>
+      <label>Organisme de formation / société <input name="organisme" placeholder="ex. Organisme Formapro"></label>
+    </div>
+    <div class="form-row">
+      <label>Téléphone <input name="telephone" placeholder="06 …"></label>
+      <label>Établissement ADAPEI de rattachement <input name="etablissement" placeholder="ex. ESAT Gier"></label>
     </div>
     <p class="muted">Un mot de passe aléatoire est généré (connexion SSO ou réinitialisation par le back-office). Le formateur apparaîtra aussitôt dans la liste ci-dessus.</p>
     <p><button class="btn btn-primary" type="submit">Créer le formateur externe</button></p>

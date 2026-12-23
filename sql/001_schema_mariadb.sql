@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
   pole          VARCHAR(100),
   etablissement VARCHAR(100),
   telephone     VARCHAR(30),
+  organisme     VARCHAR(255),
   actif         TINYINT(1) NOT NULL DEFAULT 1,
   externe       TINYINT(1) NOT NULL DEFAULT 0,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

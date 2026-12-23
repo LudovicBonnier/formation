@@ -32,6 +32,7 @@
     <label>Établissement<input name="etablissement" value="<%= u.etablissement || '' %>"></label>
   </div>
   <label>Téléphone<input name="telephone" value="<%= u.telephone || '' %>" placeholder="06 …"></label>
+  <label>Entreprise / organisme de formation<input name="organisme" value="<%= u.organisme || '' %>" placeholder="ex. Organisme Formapro (formateurs externes)"></label>
   <label><input type="checkbox" name="externe" value="1" <%= u.externe ? 'checked' : '' %>> <strong>Formateur externe</strong> (non salarié ADAPEI — société renseignée dans « Établissement »)</label>
   <% if (u.id) { %><label><input type="checkbox" name="actif" value="1" <%= u.actif ? 'checked' : '' %>> compte actif</label><% } %>
   <p><button class="btn btn-primary" type="submit">Enregistrer</button>

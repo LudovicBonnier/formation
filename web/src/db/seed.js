@@ -54,11 +54,13 @@ async function ensureSchemaAndSeed() {
   if (db.driver === 'mariadb') {
     await db.run(`ALTER TABLE users MODIFY role ENUM('salarie','manager','formateur','backoffice','admin') NOT NULL DEFAULT 'salarie'`).catch(() => {});
     await db.run(`ALTER TABLE users ADD COLUMN IF NOT EXISTS telephone VARCHAR(30) NULL`).catch(() => {});
+    await db.run(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organisme VARCHAR(255) NULL`).catch(() => {});
     await db.run(`ALTER TABLE users ADD COLUMN IF NOT EXISTS externe TINYINT(1) NOT NULL DEFAULT 0`).catch(() => {});
   } else {
     const cols = await db.all(`PRAGMA table_info(users)`);
     const names = cols.map((c) => c.name);
     if (!names.includes('telephone')) await db.run(`ALTER TABLE users ADD COLUMN telephone TEXT`);
+    if (!names.includes('organisme')) await db.run(`ALTER TABLE users ADD COLUMN organisme TEXT`);
     if (!names.includes('externe')) await db.run(`ALTER TABLE users ADD COLUMN externe INTEGER NOT NULL DEFAULT 0`);
     const hasMgr = await db.get(`SELECT sql FROM sqlite_master WHERE name='users'`);
     if (hasMgr && !String(hasMgr.sql).includes("'manager'")) {
