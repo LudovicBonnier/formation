@@ -57,9 +57,10 @@ router.use(requireAuth);
 // ---------- Organigramme ----------
 router.get('/organigramme', async (req, res) => {
   const ldap = require('../ldap');
-  let arbre = [], adEnabled = await ldap.configured();
-  try { arbre = await ldap.listAdHierarchy(); } catch (e) { adEnabled = false; }
-  res.render('portail/organigramme', { titre: 'Organigramme', arbre, adEnabled });
+  const vue = ['arbre', 'plateformes', 'liste'].includes(req.query.vue) ? req.query.vue : 'arbre';
+  let org = null, adEnabled = await ldap.configured();
+  try { org = await ldap.listAdOrg(); } catch (e) { adEnabled = false; }
+  res.render('portail/organigramme', { titre: 'Organigramme', org, vue, adEnabled });
 });
 
 // ---------- Recrutement : accueil (offres ouvertes + mes candidatures) ----------

@@ -3,30 +3,104 @@
 <h1>🗺️ Organigramme</h1>
 <% if (!adEnabled) { %>
   <div class="alert alert-error">Annuaire AD non configuré — l'organigramme nécessite la connexion LDAP (paramétrage admin).</div>
-<% } else if (!arbre.length) { %>
+<% } else if (!org) { %>
   <p class="muted">Aucune donnée dans l'annuaire.</p>
 <% } else { %>
-  <p class="muted"><%= arbre.length %> plateformes — cliquez pour déplier. Les responsables (groupes CS/RA/DIR) apparaissent en premier.</p>
-  <% arbre.forEach(p => { %>
-  <details class="card" style="margin-bottom:10px" open>
-    <summary style="cursor:pointer;font-weight:700;font-size:16px">🏷️ <%= p.pole %> (<%= p.total %>)</summary>
-    <% if (p.responsables.length) { %>
-    <h3 style="margin:10px 0 4px">Responsables</h3>
-    <ul style="line-height:1.7">
-      <% p.responsables.forEach(u => { %>
-      <li>👤 <strong><%= u.prenom %> <%= u.nom %></strong><% if (u.fonction) { %> — <em class="muted"><%= u.fonction %></em><% } %> <span class="muted">(<%= u.email %>)</span></li>
-      <% }) %>
-    </ul>
-    <% } %>
-    <% p.services.forEach(s => { %>
-    <details style="margin:6px 0 6px 12px">
-      <summary style="cursor:pointer">📁 <%= s.service %> (<%= s.users.length %>)</summary>
-      <ul style="line-height:1.6">
-        <% s.users.forEach(u => { %><li><%= u.prenom %> <%= u.nom %><% if (u.fonction) { %> — <em class="muted"><%= u.fonction %></em><% } %></li><% }) %>
+<p class="muted"><%= org.total %> personnes — <%= org.plateformes.length %> plateformes. Inspiré de l'organigramme DG (données AD).</p>
+
+<nav class="page-tabs">
+  <a class="<%= vue === 'arbre' ? 'active' : '' %>" href="/organigramme?vue=arbre">🌳 Arbre hiérarchique</a>
+  <a class="<%= vue === 'plateformes' ? 'active' : '' %>" href="/organigramme?vue=plateformes">🏷️ Plateformes</a>
+  <a class="<%= vue === 'liste' ? 'active' : '' %>" href="/organigramme?vue=liste">📋 Liste</a>
+</nav>
+
+<% if (vue === 'arbre') { %>
+<!-- VUE ARBRE : DG -> directions -> plateformes -->
+<details class="card" open style="margin-bottom:10px">
+  <summary style="cursor:pointer;font-weight:800;font-size:17px">🏛️ Direction Générale</summary>
+  <ul style="line-height:1.8">
+    <% org.dg.forEach(u => { %><li><strong><%= u.prenom %> <%= u.nom %></strong><% if (u.fonction) { %> — <em class="muted"><%= u.fonction %></em><% } %></li><% }) %>
+  </ul>
+</details>
+<details class="card" style="margin-bottom:10px">
+  <summary style="cursor:pointer;font-weight:700;font-size:15px">🏢 Directions du siège (<%= org.directions.length %>)</summary>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:8px">
+    <% org.directions.forEach(d => { %>
+    <details style="border:1px solid var(--border);border-radius:8px;padding:8px 10px">
+      <summary style="cursor:pointer;font-weight:600"><%= d.nom %> (<%= d.users.length %>)</summary>
+      <ul style="line-height:1.7;margin-top:6px">
+        <% d.users.forEach(u => { %><li><%= u.prenom %> <%= u.nom %><% if (u.fonction) { %> <em class="muted">— <%= u.fonction %></em><% } %></li><% }) %>
       </ul>
     </details>
     <% }) %>
+  </div>
+</details>
+<details class="card" open>
+  <summary style="cursor:pointer;font-weight:700;font-size:15px">🗺️ Plateformes territoriales (<%= org.plateformes.length %>)</summary>
+  <% org.plateformes.forEach(p => { %>
+  <details style="margin:8px 0 8px 12px;border-left:3px solid #1f4e8c;padding-left:12px">
+    <summary style="cursor:pointer;font-weight:700">🏷️ <%= p.pole %> — <%= p.total %> pers. <% if (p.directeurs.length) { %>| 👤 <%= p.directeurs.map(d => d.prenom + ' ' + d.nom).join(', ') %><% } %></summary>
+    <% if (p.responsables.length) { %>
+    <p style="margin:6px 0 2px"><strong>Responsables (CS/RA) :</strong></p>
+    <ul style="line-height:1.7">
+      <% p.responsables.forEach(u => { %><li><%= u.prenom %> <%= u.nom %><% if (u.fonction) { %> — <em class="muted"><%= u.fonction %></em><% } %> <span class="muted">(<%= u.service || '' %>)</span></li><% }) %>
+    </ul>
+    <% } %>
+    <ul style="line-height:1.6">
+      <% p.services.forEach(s => { %><li>📁 <strong><%= s.service %></strong> (<%= s.users.length %>)</li><% }) %>
+    </ul>
   </details>
   <% }) %>
+</details>
+
+<% } else if (vue === 'plateformes') { %>
+<!-- VUE PLATEFORMES : une carte par plateforme -->
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">
+  <% org.plateformes.forEach(p => { %>
+  <section class="card">
+    <h2 style="margin-top:0">🏷️ <%= p.pole %> <span class="badge"><%= p.total %> pers.</span></h2>
+    <% if (p.directeurs.length) { %><p style="margin:4px 0"><strong>Directeur :</strong> <% p.directeurs.forEach(d => { %><%= d.prenom %> <%= d.nom %><% if (d.fonction) { %> <em class="muted">(<%= d.fonction %>)</em><% } %><br><% }) %></p><% } %>
+    <% if (p.responsables.length) { %><p style="margin:4px 0"><strong>Responsables :</strong> <%= p.responsables.map(u => u.prenom + ' ' + u.nom).join(', ') %></p><% } %>
+    <details style="margin-top:6px">
+      <summary style="cursor:pointer" class="muted">📁 <%= p.services.length %> services/établissements</summary>
+      <ul style="line-height:1.6;margin-top:6px">
+        <% p.services.forEach(s => { %><li><%= s.service %> (<%= s.users.length %>)</li><% }) %>
+      </ul>
+    </details>
+  </section>
+  <% }) %>
+</div>
+
+<% } else { %>
+<!-- VUE LISTE : tableau filtrable -->
+<input type="search" id="org-filter" class="card" placeholder="🔍 Filtrer (nom, fonction, plateforme, service, email…)" autocomplete="off" style="width:100%;margin-bottom:10px;padding:10px">
+<table class="table" id="org-table">
+  <thead><tr><th>Nom</th><th>Fonction</th><th>Rôle org.</th><th>Plateforme</th><th>Service</th><th>Email</th></tr></thead>
+  <tbody>
+  <% org.liste.forEach(u => { %>
+    <tr data-search="<%= (u.nom+' '+u.prenom+' '+(u.fonction||'')+' '+(u.pole||'')+' '+(u.service||'')+' '+u.email+' '+u.role).toLowerCase() %>">
+      <td><strong><%= u.nom %></strong> <%= u.prenom %></td>
+      <td><%= u.fonction || '—' %></td>
+      <td><%= u.role || '' %></td>
+      <td><%= u.pole || '—' %></td>
+      <td><%= u.service || '—' %></td>
+      <td><small><%= u.email %></small></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const f = document.getElementById('org-filter');
+  const rows = Array.from(document.querySelectorAll('#org-table tbody tr'));
+  f.addEventListener('input', () => {
+    const q = f.value.trim().toLowerCase();
+    let n = 0;
+    rows.forEach((r) => { const show = !q || (r.dataset.search || '').includes(q); r.style.display = show ? '' : 'none'; if (show) n++; });
+    f.placeholder = '🔍 Filtrer… (' + n + ' / ' + rows.length + ')';
+  });
+});
+</script>
+<% } %>
 <% } %>
 <%- include('../partials/footer') %>

@@ -305,54 +305,80 @@ function poleFromGroups(groups) {
   return cn.replace(/-[A-Z]{2,4}$/, '').toUpperCase();
 }
 
-// Organigramme depuis l'AD, groupé par plateforme :
-// responsables = membres (récursif) des groupes GU-*-CS / GU-*-RA / GU-Pole-DIR / GU-Pole-RA / GU-Pole-DP,
-// puis le reste du personnel groupé par service.
-async function listAdHierarchy() {
+// Organigramme complet depuis l'AD, inspiré de l'organigramme DG officiel (cache 5 min).
+let orgCache = { at: 0, data: null };
+async function listAdOrg() {
+  if (orgCache.data && Date.now() - orgCache.at < CACHE_TTL_MS) return orgCache.data;
   const cfg = await getConfig();
-  if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
+  if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return null;
   const users = await listAdUsers();
-  if (!users.length) return [];
+  if (!users.length) return null;
   const client = new Client({ url: cfg.url, timeout: 15000, connectTimeout: 8000, tlsOptions: { rejectUnauthorized: false } });
-  const respEmails = new Set();
+  const gm = new Map(); // cn -> Set(emails), appartenance récursive via IN_CHAIN
   try {
     await client.bind(cfg.bindDn, cfg.bindPassword);
-    const { searchEntries: respGroups } = await client.search(cfg.baseDn, {
-      filter: '(&(objectClass=group)(|(cn=GU-*-CS)(cn=GU-*-RA)(cn=GU-*-DIR)(cn=GU-Pole-DIR)(cn=GU-Pole-RA)(cn=GU-Pole-DP)))',
-      scope: 'sub', attributes: ['dn'], sizeLimit: 100,
-    });
-    for (const g of respGroups) {
-      const { searchEntries } = await client.search(cfg.baseDn, {
-        filter: `(&(objectClass=user)(mail=*)(memberOf:1.2.840.113556.1.4.1941:=${escFilter(g.dn)}))`,
-        scope: 'sub', attributes: ['mail'], sizeLimit: 500,
-      });
-      searchEntries.forEach((e) => e.mail && respEmails.add(String(e.mail).toLowerCase()));
+    for (const filter of [
+      '(&(objectClass=group)(cn=GU-S-DG))',
+      '(&(objectClass=group)(|(cn=GU-S-*-DIR)(cn=GU-Pole-DP)))',
+      '(&(objectClass=group)(cn=GU-*-DIR))',
+      '(&(objectClass=group)(cn=GU-*-CS))',
+      '(&(objectClass=group)(cn=GU-*-RA))',
+    ]) {
+      const { searchEntries: groups } = await client.search(cfg.baseDn, { filter, scope: 'sub', attributes: ['dn', 'cn'], sizeLimit: 200 });
+      for (const g of groups) {
+        const { searchEntries } = await client.search(cfg.baseDn, {
+          filter: `(&(objectClass=user)(mail=*)(memberOf:1.2.840.113556.1.4.1941:=${escFilter(g.dn)}))`,
+          scope: 'sub', attributes: ['mail'], sizeLimit: 500,
+        });
+        if (!gm.has(g.cn)) gm.set(g.cn, new Set());
+        searchEntries.forEach((e) => e.mail && gm.get(g.cn).add(String(e.mail).toLowerCase()));
+      }
     }
   } catch (e) {
-    console.error('[ldap] responsables organigramme:', e.message);
+    console.error('[ldap] listAdOrg groupes:', e.message);
   } finally {
     try { await client.unbind(); } catch (_) { /* ignore */ }
   }
-  const byPole = new Map();
-  for (const u of users) {
-    const pole = u.pole || 'SANS PLATEFORME';
-    if (!byPole.has(pole)) byPole.set(pole, []);
-    byPole.get(pole).push(u);
+  const inGroup = (email, cn) => gm.get(cn) && gm.get(cn).has(email);
+  const members = (cn) => [...(gm.get(cn) || [])].map((x) => users.find((u) => u.email === x)).filter(Boolean)
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.prenom.localeCompare(b.prenom, 'fr'));
+  const dg = members('GU-S-DG');
+  const directions = [];
+  for (const cn of gm.keys()) {
+    if (/^GU-S-.*-DIR$/.test(cn) && cn !== 'GU-S-DG-DIR') directions.push({ nom: cn.replace(/^GU-S-/, '').replace(/-DIR$/, ''), users: members(cn) });
   }
-  return Array.from(byPole.entries()).map(([pole, list]) => {
-    const responsables = list.filter((u) => respEmails.has(u.email));
-    const autres = list.filter((u) => !respEmails.has(u.email));
+  const dp = members('GU-Pole-DP');
+  if (dp.length) directions.push({ nom: 'Direction des Plateformes', users: dp });
+  directions.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const plateformes = [];
+  for (const cn of gm.keys()) {
+    const m = cn.match(/^GU-([A-Za-z.-]+)-DIR$/i);
+    if (!m || cn.startsWith('GU-Pole') || cn.startsWith('GU-S-')) continue;
+    const pole = m[1].toUpperCase();
+    const poleUsers = users.filter((x) => x.pole === pole);
     const byService = new Map();
-    for (const u of autres) {
-      const sv = u.service || '(sans service)';
+    for (const x of poleUsers) {
+      const sv = x.service || '(sans service)';
       if (!byService.has(sv)) byService.set(sv, []);
-      byService.get(sv).push(u);
+      byService.get(sv).push(x);
     }
-    const services = Array.from(byService.entries())
-      .map(([service, us]) => ({ service, users: us }))
-      .sort((a, b) => a.service.localeCompare(b.service, 'fr'));
-    return { pole, total: list.length, responsables, services };
-  }).sort((a, b) => a.pole.localeCompare(b.pole, 'fr'));
+    const services = Array.from(byService.entries()).map(([service, us]) => ({ service, users: us })).sort((a, b) => a.service.localeCompare(b.service, 'fr'));
+    plateformes.push({ pole, directeurs: members(cn), responsables: [...members(cn.replace(/-DIR$/i, '-CS')), ...members(cn.replace(/-DIR$/i, '-RA'))], services, total: poleUsers.length });
+  }
+  plateformes.sort((a, b) => a.pole.localeCompare(b.pole, 'fr'));
+  const dirSiege = new Set([...gm.keys()].filter((cn) => /^GU-S-.*-DIR$/.test(cn)));
+  const dirPole = new Set([...gm.keys()].filter((cn) => /^GU-[A-Za-z.-]+-DIR$/i.test(cn) && !cn.startsWith('GU-Pole') && !cn.startsWith('GU-S-')));
+  const csRa = new Set([...gm.keys()].filter((cn) => /-(CS|RA)$/i.test(cn)));
+  const liste = users.map((x) => ({
+    ...x,
+    role: inGroup(x.email, 'GU-S-DG') ? 'Direction Générale'
+      : [...dirSiege].some((cn) => inGroup(x.email, cn)) ? 'Direction siège'
+      : [...dirPole].some((cn) => inGroup(x.email, cn)) ? 'Directeur de plateforme'
+      : [...csRa].some((cn) => inGroup(x.email, cn)) ? 'Chef de service / Resp. admin'
+      : '',
+  })).sort((a, b) => a.pole.localeCompare(b.pole, 'fr') || a.nom.localeCompare(b.nom, 'fr'));
+  const data = { dg, directions, plateformes, liste, total: users.length };
+  orgCache = { at: Date.now(), data };
+  return data;
 }
-
-module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups, poleGroupOf, membersOfGroupRecursive, listAdGroupsDetailed, listAdHierarchy, poleFromGroups };
+module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups, poleGroupOf, membersOfGroupRecursive, listAdGroupsDetailed, listAdOrg, poleFromGroups };
