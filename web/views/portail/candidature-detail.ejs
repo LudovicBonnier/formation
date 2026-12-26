@@ -1,0 +1,66 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📥 Candidature — <%= c.prenom %> <%= c.nom %></h1>
+<p class="muted">Offre : <a href="/recrutement/offres/<%= c.offre_id %>"><%= c.offre_titre %></a> · <%= c.interne ? '🏢 candidat interne' : '🌐 candidat externe' %> · déposée le <%= fmtDateTime(c.created_at) %></p>
+
+<div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;align-items:start">
+  <section class="card">
+    <h2 style="margin-top:0">👤 Coordonnées</h2>
+    <table class="table">
+      <tr><th>Email</th><td><%= c.email %></td></tr>
+      <tr><th>Téléphone</th><td><%= c.telephone || '—' %></td></tr>
+      <tr><th>CV</th><td><% if (c.cv_filename) { %><a class="btn btn-small" href="/recrutement/admin/candidatures/<%= c.id %>/cv">📄 <%= c.cv_filename %></a><% } else { %>—<% } %></td></tr>
+      <tr><th>Consentement RGPD</th><td><%= c.consentement ? '✅ oui' : '—' %></td></tr>
+    </table>
+    <% if (c.lettre) { %><h3>Lettre de motivation</h3><p style="white-space:pre-wrap"><%= c.lettre %></p><% } %>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">🔄 Suivi RH</h2>
+    <p>Statut actuel : <span class="badge badge-<%= c.statut === 'embauche' ? 'valide' : (['refusee','retiree'].includes(c.statut) ? 'annulee' : (c.statut === 'recue' ? 'en_attente' : 'ouverte')) %>"><%= c.statut %></span></p>
+    <form method="post" action="/recrutement/admin/candidatures/<%= c.id %>/statut" class="form">
+      <div class="form-row">
+        <label>Nouveau statut<select name="statut">
+          <% statuts.forEach(s => { %><option value="<%= s %>" <%= c.statut === s ? 'selected' : '' %>><%= s %></option><% }) %>
+        </select></label>
+      </div>
+      <label>Commentaire (visible par le candidat)<input name="commentaire_rh" value="<%= c.commentaire_rh || '' %>"></label>
+      <p><button class="btn btn-primary btn-small" type="submit">Mettre à jour</button></p>
+    </form>
+    <form method="post" action="/recrutement/admin/candidatures/<%= c.id %>/supprimer" class="inline-form" onsubmit="return confirm('Supprimer définitivement cette candidature (RGPD) ?')">
+      <button class="btn btn-small btn-danger">🗑 Supprimer (RGPD)</button>
+    </form>
+  </section>
+</div>
+
+<h2 style="margin-top:20px">🗓️ Entretiens (<%= entretiens.length %>)</h2>
+<% if (!entretiens.length) { %><p class="muted">Aucun entretien planifié.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Date</th><th>Lieu</th><th>Participants</th><th>Compte-rendu</th><th>Par</th></tr></thead>
+  <tbody>
+  <% entretiens.forEach(e => { %>
+    <tr>
+      <td><%= fmtDateTime(e.date_debut) || '—' %></td>
+      <td><%= e.lieu || '—' %></td>
+      <td><%= e.participants || '—' %></td>
+      <td style="white-space:pre-wrap;max-width:380px"><%= e.compte_rendu || '' %></td>
+      <td><%= e.createur_prenom ? e.createur_prenom + ' ' + e.createur_nom : '—' %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+
+<form class="card form" method="post" action="/recrutement/admin/candidatures/<%= c.id %>/entretien" style="max-width:720px">
+  <h2 style="margin-top:0">➕ Planifier un entretien</h2>
+  <div class="form-row">
+    <label>Date/heure<input name="date_debut" type="datetime-local"></label>
+    <label>Lieu<input name="lieu" placeholder="ex. Siège, visio…"></label>
+  </div>
+  <label>Participants<input name="participants" placeholder="ex. RH, chef de service…"></label>
+  <label>Compte-rendu (après l'entretien)<textarea name="compte_rendu" rows="3"></textarea></label>
+  <p><button class="btn btn-small btn-primary" type="submit">Ajouter l'entretien</button></p>
+</form>
+
+<p><a class="btn" href="/recrutement/admin/candidatures">← Retour aux candidatures</a></p>
+<%- include('../partials/footer') %>

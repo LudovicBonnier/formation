@@ -1,0 +1,52 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🛠️ Espace RH — Recrutement</h1>
+<p class="inline-form">
+  <a class="btn btn-primary" href="/recrutement/admin/offres/new">➕ Nouvelle offre</a>
+  <a class="btn" href="/recrutement/admin/candidatures">📥 Toutes les candidatures</a>
+  <a class="btn" href="/recrutement">👁️ Vue candidat</a>
+</p>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:18px">
+  <section class="card"><h2><%= stats.nb_offres || 0 %></h2><p class="muted">offres au total (<%= stats.nb_ouvertes || 0 %> ouvertes)</p></section>
+  <section class="card"><h2><%= candStats.nb_cand || 0 %></h2><p class="muted">candidatures (<%= candStats.nb_recues || 0 %> reçues)</p></section>
+</div>
+
+<h2>📋 Candidatures à traiter</h2>
+<% if (!recues.length) { %><p class="muted">Aucune candidature en attente.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Candidat</th><th>Offre</th><th>Statut</th><th>Reçue le</th><th></th></tr></thead>
+  <tbody>
+  <% recues.forEach(c => { %>
+    <tr>
+      <td><%= c.prenom %> <%= c.nom %> <%= c.interne ? '<span class="badge badge-role-salarie">interne</span>' : '' %><br><small class="muted"><%= c.email %></small></td>
+      <td><a href="/recrutement/offres/<%= c.offre_id %>"><%= c.offre_titre %></a></td>
+      <td><span class="badge badge-en_attente"><%= c.statut %></span></td>
+      <td><%= fmtDateTime(c.created_at) %></td>
+      <td><a class="btn btn-small" href="/recrutement/admin/candidatures/<%= c.id %>">traiter</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+
+<h2 style="margin-top:24px">📢 Offres (<%= offres.length %>)</h2>
+<table class="table">
+  <thead><tr><th>Titre</th><th>Plateforme / Service</th><th>Statut</th><th>Candidatures</th><th></th></tr></thead>
+  <tbody>
+  <% offres.forEach(o => { %>
+    <tr>
+      <td><strong><%= o.titre %></strong></td>
+      <td><%= o.plateforme || '—' %><%= o.service ? ' / ' + o.service : '' %></td>
+      <td><span class="badge badge-<%= o.statut === 'ouverte' ? 'ouverte' : (o.statut === 'pourvue' ? 'valide' : 'annulee') %>"><%= o.statut %></span></td>
+      <td><%= o.nb_cand %><% if (o.nb_a_traiter > 0) { %> (<%= o.nb_a_traiter %> à traiter)<% } %></td>
+      <td class="inline-form">
+        <a class="btn btn-small" href="/recrutement/admin/offres/<%= o.id %>/edit">modifier</a>
+        <a class="btn btn-small" href="/recrutement/offres/<%= o.id %>">voir</a>
+        <form method="post" action="/recrutement/admin/offres/<%= o.id %>/supprimer" class="inline-form" onsubmit="return confirm('Supprimer cette offre et ses candidatures ?')"><button class="btn btn-small btn-danger">suppr.</button></form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>

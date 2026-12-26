@@ -179,3 +179,44 @@ CREATE TABLE IF NOT EXISTS formation_propositions (
 );
 CREATE INDEX IF NOT EXISTS idx_prop_statut ON formation_propositions(statut);
 CREATE INDEX IF NOT EXISTS idx_prop_manager ON formation_propositions(manager_id);
+
+-- ===== Module Recrutement =====
+CREATE TABLE IF NOT EXISTS offres (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  titre         TEXT NOT NULL,
+  service       TEXT, plateforme TEXT, lieu TEXT,
+  type_contrat  TEXT, temps_travail TEXT,
+  description   TEXT, competences TEXT, remuneration TEXT,
+  nb_postes     INTEGER NOT NULL DEFAULT 1,
+  statut        TEXT NOT NULL DEFAULT 'brouillon',
+  date_pub      TEXT, date_cloture  TEXT,
+  created_by    INTEGER REFERENCES users(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS candidatures (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  offre_id      INTEGER NOT NULL REFERENCES offres(id) ON DELETE CASCADE,
+  user_id       INTEGER REFERENCES users(id),
+  nom           TEXT NOT NULL, prenom TEXT NOT NULL,
+  email         TEXT NOT NULL, telephone TEXT,
+  cv_filename   TEXT, cv_mime TEXT, cv_data BLOB,
+  lettre        TEXT,
+  interne       INTEGER NOT NULL DEFAULT 0,
+  consentement  INTEGER NOT NULL DEFAULT 0,
+  statut        TEXT NOT NULL DEFAULT 'recue',
+  commentaire_rh TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (offre_id, email)
+);
+CREATE TABLE IF NOT EXISTS entretiens (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  candidature_id INTEGER NOT NULL REFERENCES candidatures(id) ON DELETE CASCADE,
+  date_debut     TEXT, lieu TEXT, participants TEXT, compte_rendu TEXT,
+  created_by     INTEGER REFERENCES users(id),
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_cand_offre ON candidatures(offre_id);
+CREATE INDEX IF NOT EXISTS idx_cand_statut ON candidatures(statut);
+CREATE INDEX IF NOT EXISTS idx_entretien_cand ON entretiens(candidature_id);

@@ -1,0 +1,36 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📥 Candidatures (<%= candidatures.length %>)</h1>
+<form method="get" class="card filters-bar">
+  <label>Offre
+    <select name="offre"><option value="">— toutes —</option>
+      <% offres.forEach(o => { %><option value="<%= o.id %>" <%= String(f.offre) === String(o.id) ? 'selected' : '' %>><%= o.titre %> (<%= o.statut %>)</option><% }) %>
+    </select>
+  </label>
+  <label>Statut
+    <select name="statut"><option value="">— tous —</option>
+      <% statuts.forEach(s => { %><option value="<%= s %>" <%= f.statut === s ? 'selected' : '' %>><%= s %></option><% }) %>
+    </select>
+  </label>
+  <button class="btn" type="submit">🔍 Filtrer</button>
+  <a class="btn" href="/recrutement/admin/candidatures">✖ Réinitialiser</a>
+</form>
+<% if (!candidatures.length) { %><p class="muted">Aucune candidature.</p><% } else { %>
+<table class="table">
+  <thead><tr><th>Candidat</th><th>Offre</th><th>Type</th><th>Statut</th><th>Entretiens</th><th>Reçue le</th><th></th></tr></thead>
+  <tbody>
+  <% candidatures.forEach(c => { %>
+    <tr>
+      <td><strong><%= c.prenom %> <%= c.nom %></strong><br><small class="muted"><%= c.email %><%= c.telephone ? ' · ' + c.telephone : '' %></small></td>
+      <td><a href="/recrutement/offres/<%= c.offre_id %>"><%= c.offre_titre %></a></td>
+      <td><%= c.interne ? '🏢 interne' : '🌐 externe' %></td>
+      <td><span class="badge badge-<%= c.statut === 'embauche' ? 'valide' : (['refusee','retiree'].includes(c.statut) ? 'annulee' : (c.statut === 'recue' ? 'en_attente' : 'ouverte')) %>"><%= c.statut %></span></td>
+      <td><%= c.nb_entretiens %></td>
+      <td><%= fmtDateTime(c.created_at) %></td>
+      <td><a class="btn btn-small" href="/recrutement/admin/candidatures/<%= c.id %>">traiter</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

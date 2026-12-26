@@ -1,0 +1,41 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📢 <%= o.titre %></h1>
+<p class="muted">
+  <%= o.plateforme || '' %><%= o.service ? ' / ' + o.service : '' %>
+  <% if (o.lieu) { %> · 📍 <%= o.lieu %><% } %>
+  <% if (o.type_contrat) { %> · <%= o.type_contrat %><% } %>
+  <% if (o.temps_travail) { %> · <%= o.temps_travail %><% } %>
+  <% if (o.remuneration) { %> · 💶 <%= o.remuneration %><% } %>
+  · <%= o.nb_postes %> poste(s)
+  · publié le <%= fmtDate(o.date_pub) || '—' %><% if (o.date_cloture) { %> · clôture le <%= fmtDate(o.date_cloture) %><% } %>
+</p>
+
+<div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;align-items:start">
+  <section class="card">
+    <h2 style="margin-top:0">📝 Le poste</h2>
+    <p style="white-space:pre-wrap"><%= o.description || '—' %></p>
+  </section>
+  <section class="card">
+    <h2 style="margin-top:0">🎯 Profil recherché</h2>
+    <p style="white-space:pre-wrap"><%= o.competences || '—' %></p>
+  </section>
+</div>
+
+<% if (o.statut === 'ouverte') { %>
+  <% if (maCand) { %>
+    <p>✅ Vous avez déjà postulé à cette offre — statut : <strong><%= maCand.statut %></strong>.</p>
+  <% } else { %>
+    <form class="card form" method="post" action="/recrutement/offres/<%= o.id %>/postuler" style="max-width:720px">
+      <h2 style="margin-top:0">✉️ Postuler (candidature interne)</h2>
+      <p class="muted">Votre identité est reprise de votre compte portail (<%= user.prenom %> <%= user.nom %> — <%= user.email %>).</p>
+      <label>Lettre de motivation (facultatif)<textarea name="lettre" rows="5" placeholder="Pourquoi ce poste vous intéresse…"></textarea></label>
+      <p><button class="btn btn-primary" type="submit">Envoyer ma candidature</button></p>
+    </form>
+    <p class="muted">Candidat externe ? Utilisez le <a href="/recrutement/postuler/<%= o.id %>">formulaire public</a>.</p>
+  <% } %>
+<% } else { %>
+  <p class="muted">Cette offre est <strong><%= o.statut %></strong> — les candidatures sont closes.</p>
+<% } %>
+<p><a class="btn" href="/recrutement">← Retour aux offres</a> <% if (isRh) { %><a class="btn" href="/recrutement/admin">Espace RH</a><% } %></p>
+<%- include('../partials/footer') %>

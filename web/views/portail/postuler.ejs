@@ -1,0 +1,47 @@
+<%- include('../partials/head', { titre }) %>
+<h1>✉️ Postuler — <%= o.titre %></h1>
+<% if (done) { %>
+  <div class="card" style="max-width:640px" data-candidature-id="<%= locals.candId || '' %>">
+    <p>✅ <strong>Votre candidature a bien été envoyée.</strong></p>
+    <p class="muted">Le service RH de l'ADAPEI de la Loire reviendra vers vous. Vos données sont conservées au maximum 2 ans conformément au RGPD, supprimables sur simple demande.</p>
+    <p><a class="btn" href="<%= process.env.BASE_URL || '' %>/">Retour au portail</a></p>
+  </div>
+<% } else { %>
+  <% if (locals.erreur) { %><div class="alert alert-error"><%= erreur %></div><% } %>
+  <form class="card form" method="post" action="/recrutement/postuler/<%= o.id %>" style="max-width:720px" id="postuler-form">
+    <div class="form-row">
+      <label>Nom *<input name="nom" required value="<%= c.nom || '' %>"></label>
+      <label>Prénom *<input name="prenom" required value="<%= c.prenom || '' %>"></label>
+    </div>
+    <div class="form-row">
+      <label>Email *<input name="email" type="email" required value="<%= c.email || '' %>"></label>
+      <label>Téléphone<input name="telephone" value="<%= c.telephone || '' %>"></label>
+    </div>
+    <label>Lettre de motivation<textarea name="lettre" rows="5"><%= c.lettre || '' %></textarea></label>
+    <label>CV (PDF, 30 Mo max, facultatif à ce stade)<input type="file" id="cv-file" accept="application/pdf"></label>
+    <label><input type="checkbox" name="consentement" value="1" required> J'accepte que l'ADAPEI de la Loire traite mes données personnelles dans le cadre de cette candidature (conservation 2 ans max, droit d'accès/rectification/suppression sur demande). *</label>
+    <p><button class="btn btn-primary" type="submit">Envoyer ma candidature</button></p>
+  </form>
+  <script>
+  // Le CV est envoyé après la création de la candidature (upload raw comme les programmes)
+  document.getElementById('postuler-form').addEventListener('submit', async (ev) => {
+    const f = document.getElementById('cv-file');
+    if (!f || !f.files.length) return; // CV facultatif : soumission normale
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const r = await fetch(ev.target.action, { method: 'POST', body: new URLSearchParams(fd) });
+    const html = await r.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const el = doc.querySelector('[data-candidature-id]');
+    const candId = el && el.getAttribute('data-candidature-id');
+    if (candId) {
+      await fetch('/recrutement/candidatures/' + candId + '/cv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/pdf', 'x-filename': f.files[0].name },
+        body: await f.files[0].arrayBuffer()
+      });
+    }
+    document.open(); document.write(html); document.close();
+  });
+  </script>
+<% } %>

@@ -1,0 +1,34 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>📢 <%= titre %></h1>
+<form class="card form" method="post" action="<%= o.id ? '/recrutement/admin/offres/' + o.id : '/recrutement/admin/offres' %>">
+  <label>Titre du poste *<input name="titre" required value="<%= o.titre || '' %>" placeholder="ex. Éducateur spécialisé H/F"></label>
+  <div class="form-row">
+    <label>Plateforme<input name="plateforme" value="<%= o.plateforme || '' %>" placeholder="ex. FOREZ"></label>
+    <label>Service / établissement<input name="service" value="<%= o.service || '' %>" placeholder="ex. ESAT Gier"></label>
+  </div>
+  <div class="form-row">
+    <label>Lieu<input name="lieu" value="<%= o.lieu || '' %>" placeholder="ex. Saint-Étienne"></label>
+    <label>Type de contrat<select name="type_contrat">
+      <% ['CDI','CDD','CDI temps partiel','Contrat pro / apprentissage','Stage','Autre'].forEach(t => { %><option <%= o.type_contrat === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select></label>
+  </div>
+  <div class="form-row">
+    <label>Temps de travail<input name="temps_travail" value="<%= o.temps_travail || '' %>" placeholder="ex. 100 %, 80 %…"></label>
+    <label>Rémunération<input name="remuneration" value="<%= o.remuneration || '' %>" placeholder="ex. selon grille indiciaire"></label>
+  </div>
+  <div class="form-row">
+    <label>Nombre de postes<input name="nb_postes" type="number" min="1" value="<%= o.nb_postes || 1 %>"></label>
+    <label>Statut<select name="statut">
+      <% ['brouillon','ouverte','cloturee','pourvue'].forEach(s => { %><option value="<%= s %>" <%= o.statut === s ? 'selected' : '' %>><%= s %></option><% }) %>
+    </select></label>
+  </div>
+  <div class="form-row">
+    <label>Date de publication<input name="date_pub" type="datetime-local" value="<%= o.date_pub ? String(o.date_pub).slice(0,16) : '' %>"></label>
+    <label>Date de clôture<input name="date_cloture" type="datetime-local" value="<%= o.date_cloture ? String(o.date_cloture).slice(0,16) : '' %>"></label>
+  </div>
+  <label>Description du poste<textarea name="description" rows="5"><%= o.description || '' %></textarea></label>
+  <label>Profil recherché / compétences<textarea name="competences" rows="4"><%= o.competences || '' %></textarea></label>
+  <p><button class="btn btn-primary" type="submit">Enregistrer</button> <a class="btn" href="/recrutement/admin">Annuler</a></p>
+</form>
+<%- include('../partials/footer') %>

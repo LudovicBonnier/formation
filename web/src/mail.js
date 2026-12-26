@@ -78,4 +78,28 @@ async function notifyInscription(sessionId, userId) {
   for (const to of dest) await sendMail({ to, subject: sujet, text: texte }).catch((e) => console.error('[mail] echec:', e.message));
 }
 
-module.exports = { sendMail, notifyNouveauVoeu, notifyVoeuTraite, notifyInscription };
+// Nouvelle candidature (interne ou externe) -> RH/back-office
+async function notifyNouvelleCandidature(candId) {
+  const c = await db.get(`SELECT c.*, o.titre AS offre_titre FROM candidatures c JOIN offres o ON o.id=c.offre_id WHERE c.id=?`, [candId]);
+  if (!c) return;
+  const dest = await emailsOfRole('backoffice');
+  const admins = await emailsOfRole('admin');
+  for (const a of admins) dest.push(a);
+  const sujet = `🤝 Nouvelle candidature — ${c.offre_titre}`;
+  const texte = `${c.prenom} ${c.nom} (${c.email})${c.interne ? ' [candidat interne]' : ''} a postulé à l'offre « ${c.offre_titre} ».\n${process.env.BASE_URL || ''}/recrutement/admin/candidatures/${c.id}`;
+  for (const to of dest) await sendMail({ to, subject: sujet, text: texte }).catch((e) => console.error('[mail] echec:', e.message));
+}
+
+// Changement de statut d'une candidature -> candidat
+async function notifyCandidatureStatut(candId) {
+  const c = await db.get(`SELECT c.*, o.titre AS offre_titre FROM candidatures c JOIN offres o ON o.id=c.offre_id WHERE c.id=?`, [candId]);
+  if (!c || !c.email) return;
+  const lib = { recue: 'reçue', en_etude: 'en cours d\'étude', entretien: 'convocation à un entretien', proposition: 'proposition reçue', embauche: 'retenue (embauche) 🎉', refusee: 'non retenue', retiree: 'retirée' }[c.statut] || c.statut;
+  await sendMail({
+    to: c.email,
+    subject: `🤝 Votre candidature « ${c.offre_titre} » — ${lib}`,
+    text: `Bonjour ${c.prenom},\nvotre candidature à l'offre « ${c.offre_titre} » est passée au statut : ${lib}.\n${c.commentaire_rh ? 'Message du service RH : ' + c.commentaire_rh + '\n' : ''}\nADAPEI de la Loire — ${process.env.BASE_URL || ''}`,
+  }).catch((e) => console.error('[mail] echec:', e.message));
+}
+
+module.exports = { sendMail, notifyNouveauVoeu, notifyVoeuTraite, notifyInscription, notifyNouvelleCandidature, notifyCandidatureStatut };

@@ -25,6 +25,7 @@
     <a href="/" title="Accueil du portail"><span class="ic">🏢</span><span class="lbl">Portail</span></a>
     <a href="/portail/salarie/" title="Module Formation"><span class="ic">📚</span><span class="lbl">Formation</span></a>
     <a href="/recrutement" title="Module Recrutement"><span class="ic">🤝</span><span class="lbl">Recrutement</span></a>
+    <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/recrutement/admin" title="Espace RH recrutement"><span class="ic">🛠️</span><span class="lbl">Recrutement RH</span></a><% } %>
     <a href="/organigramme" title="Module Organigramme"><span class="ic">🗺️</span><span class="lbl">Organigramme</span></a>
     <a href="https://annuaire.adapei42.fr/" target="_blank" rel="noopener" title="Annuaire LTB (nouvel onglet)"><span class="ic">📖</span><span class="lbl">Annuaire LTB ↗</span></a>
     <% if (locals.isManager) { %><a href="/portail/manager/" title="Espace manager (formation)"><span class="ic">🧑‍💼</span><span class="lbl">Manager</span></a>

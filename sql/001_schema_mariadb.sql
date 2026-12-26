@@ -182,3 +182,59 @@ CREATE TABLE IF NOT EXISTS formation_propositions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_prop_statut ON formation_propositions(statut);
 CREATE INDEX idx_prop_manager ON formation_propositions(manager_id);
+
+-- ===== Module Recrutement =====
+CREATE TABLE IF NOT EXISTS offres (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  titre         VARCHAR(300) NOT NULL,
+  service       VARCHAR(255),
+  plateforme    VARCHAR(100),
+  lieu          VARCHAR(255),
+  type_contrat  VARCHAR(50),
+  temps_travail VARCHAR(50),
+  description   TEXT,
+  competences   TEXT,
+  remuneration  VARCHAR(255),
+  nb_postes     INT NOT NULL DEFAULT 1,
+  statut        ENUM('brouillon','ouverte','cloturee','pourvue') NOT NULL DEFAULT 'brouillon',
+  date_pub      DATETIME,
+  date_cloture  DATETIME,
+  created_by    INT NULL REFERENCES users(id),
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS candidatures (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  offre_id      INT NOT NULL REFERENCES offres(id) ON DELETE CASCADE,
+  user_id       INT NULL REFERENCES users(id),
+  nom           VARCHAR(100) NOT NULL,
+  prenom        VARCHAR(100) NOT NULL,
+  email         VARCHAR(255) NOT NULL,
+  telephone     VARCHAR(30),
+  cv_filename   VARCHAR(255),
+  cv_mime       VARCHAR(100),
+  cv_data       LONGBLOB,
+  lettre        TEXT,
+  interne       TINYINT(1) NOT NULL DEFAULT 0,
+  consentement  TINYINT(1) NOT NULL DEFAULT 0,
+  statut        ENUM('recue','en_etude','entretien','proposition','embauche','refusee','retiree') NOT NULL DEFAULT 'recue',
+  commentaire_rh TEXT,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cand (offre_id, email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS entretiens (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  candidature_id INT NOT NULL REFERENCES candidatures(id) ON DELETE CASCADE,
+  date_debut     DATETIME,
+  lieu           VARCHAR(255),
+  participants   VARCHAR(255),
+  compte_rendu   TEXT,
+  created_by     INT NULL REFERENCES users(id),
+  created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE INDEX idx_cand_offre ON candidatures(offre_id);
+CREATE INDEX idx_cand_statut ON candidatures(statut);
+CREATE INDEX idx_entretien_cand ON entretiens(candidature_id);

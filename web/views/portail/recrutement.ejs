@@ -1,8 +1,50 @@
 <%- include('../partials/head', { titre }) %>
 <%- include('../partials/header') %>
 <h1>🤝 Recrutement</h1>
-<div class="card">
-  <p>Module en cours de construction : offres internes (postulation des salariés) et suivi des candidatures externes (CV, entretiens, décision).</p>
-  <p class="muted">En attendant : les demandes de formation passent par le module <a href="/portail/salarie/">Formation</a> ; l'annuaire LTB est disponible depuis <a href="/">l'accueil du portail</a>.</p>
-</div>
+<% if (isRh) { %>
+<p class="inline-form">
+  <a class="btn btn-primary" href="/recrutement/admin">🛠️ Espace RH<% if (nbEnAttente > 0) { %> <span class="badge badge-en_attente"><%= nbEnAttente %> à traiter</span><% } %></a>
+  <a class="btn" href="/recrutement/admin/offres/new">➕ Nouvelle offre</a>
+</p>
+<% } %>
+
+<h2>📢 Offres ouvertes (<%= offres.length %>)</h2>
+<% if (!offres.length) { %>
+  <p class="muted">Aucune offre ouverte pour le moment. Revenez bientôt !</p>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>Poste</th><th>Plateforme / Service</th><th>Lieu</th><th>Contrat</th><th>Publication</th><th></th></tr></thead>
+  <tbody>
+  <% offres.forEach(o => { %>
+    <tr>
+      <td><strong><a href="/recrutement/offres/<%= o.id %>"><%= o.titre %></a></strong><% if (o.nb_postes > 1) { %> ×<%= o.nb_postes %><% } %></td>
+      <td><%= o.plateforme || '—' %><%= o.service ? ' / ' + o.service : '' %></td>
+      <td><%= o.lieu || '—' %></td>
+      <td><%= o.type_contrat || '—' %><%= o.temps_travail ? ' · ' + o.temps_travail : '' %></td>
+      <td><%= fmtDate(o.date_pub) || '—' %><% if (o.date_cloture) { %><br><small class="muted">clôture <%= fmtDate(o.date_cloture) %></small><% } %></td>
+      <td><a class="btn btn-small btn-primary" href="/recrutement/offres/<%= o.id %>">voir / postuler</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+
+<h2 style="margin-top:24px">📨 Mes candidatures (<%= mesCand.length %>)</h2>
+<% if (!mesCand.length) { %>
+  <p class="muted">Vous n'avez pas encore postulé. Les candidatures déposées en externe (hors compte) n'apparaissent pas ici.</p>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>Offre</th><th>Déposée le</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  <% mesCand.forEach(c => { %>
+    <tr>
+      <td><a href="/recrutement/offres/<%= c.offre_id %>"><%= c.offre_titre %></a></td>
+      <td><%= fmtDateTime(c.created_at) %></td>
+      <td><span class="badge badge-<%= c.statut === 'embauche' ? 'valide' : (c.statut === 'refusee' || c.statut === 'retiree' ? 'annulee' : (c.statut === 'recue' ? 'en_attente' : 'ouverte')) %>"><%= c.statut %></span></td>
+      <td><% if (c.statut === 'recue') { %><form method="post" action="/recrutement/candidatures/<%= c.id %>/retirer" class="inline-form" onsubmit="return confirm('Retirer cette candidature ?')"><button class="btn btn-small btn-danger">retirer</button></form><% } %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
 <%- include('../partials/footer') %>
