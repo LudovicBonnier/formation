@@ -22,12 +22,14 @@
   </div>
   <% if (locals.user) { %>
   <nav class="side-nav">
-    <a href="/portail/salarie/" title="Mon espace"><span class="ic">👤</span><span class="lbl">Mon espace</span></a>
-    <a href="/portail/salarie/formations" title="Catalogue"><span class="ic">📚</span><span class="lbl">Catalogue</span></a>
-    <a href="/portail/salarie/voeux" title="Mes vœux"><span class="ic">💌</span><span class="lbl">Mes vœux</span></a>
-    <% if (locals.isManager) { %><a href="/portail/manager/" title="Manager"><span class="ic">🧑‍💼</span><span class="lbl">Manager</span></a>
+    <a href="/" title="Accueil du portail"><span class="ic">🏢</span><span class="lbl">Portail</span></a>
+    <a href="/portail/salarie/" title="Module Formation"><span class="ic">📚</span><span class="lbl">Formation</span></a>
+    <a href="/recrutement" title="Module Recrutement"><span class="ic">🤝</span><span class="lbl">Recrutement</span></a>
+    <a href="/organigramme" title="Module Organigramme"><span class="ic">🗺️</span><span class="lbl">Organigramme</span></a>
+    <a href="https://annuaire.adapei42.fr/" target="_blank" rel="noopener" title="Annuaire LTB (nouvel onglet)"><span class="ic">📖</span><span class="lbl">Annuaire LTB ↗</span></a>
+    <% if (locals.isManager) { %><a href="/portail/manager/" title="Espace manager (formation)"><span class="ic">🧑‍💼</span><span class="lbl">Manager</span></a>
     <a href="/portail/manager/propositions" title="Mes propositions de formation"><span class="ic">💡</span><span class="lbl">Propositions</span></a><% } %>
-    <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/bo" title="Back-office"><span class="ic">🗂️</span><span class="lbl">Back-office</span></a>
+    <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/bo" title="Back-office formation"><span class="ic">🗂️</span><span class="lbl">Back-office</span></a>
     <a href="/bo/propositions" title="Propositions de formation à valider"><span class="ic">📥</span><span class="lbl">Propositions</span></a><% } %>
     <% if (user.role === 'formateur' || user.role === 'backoffice' || user.role === 'admin') { %><a href="/portail/formateur/" title="Émargement"><span class="ic">🖊️</span><span class="lbl">Émargement</span></a><% } %>
   </nav>

@@ -107,13 +107,6 @@ async function listAdUsers() {
       .filter((e) => e.mail)
       .map((e) => {
         const groups = Array.isArray(e.memberOf) ? e.memberOf : (e.memberOf ? [e.memberOf] : []);
-        // pôle = groupe GU-<Pôle>[-<Rôle>] situé dans l'OU "Poles", ou groupe GU-POLE-<...>
-        // on enlève le préfixe GU- puis un éventuel suffixe de rôle (-NOA, -SEC, -CS…)
-        let pole = '';
-        const gInPoles = groups.find((x) => /,OU=Poles,/i.test(String(x)) && /^CN=GU-/i.test(String(x)));
-        const gPole = groups.find((x) => /^CN=GU-POLE-/i.test(String(x)));
-        const cn = (gInPoles || gPole || '').split(',')[0].replace(/^CN=GU-(POLE-)?/i, '');
-        pole = cn.replace(/-[A-Z]{2,4}$/, '');
         return {
           email: String(e.mail).toLowerCase(),
           nom: String(e.sn || '').toUpperCase(),
@@ -122,7 +115,7 @@ async function listAdUsers() {
           etablissement: String(e.company || ''),
           fonction: String(e.title || ''),
           matricule: String(e.employeeID || ''),        // attribut AD « matricule »
-          pole: pole.toUpperCase(),
+          pole: poleFromGroups(groups),
         };
       })
       .filter((u) => u.email.includes('@'))
@@ -303,4 +296,63 @@ async function listAdGroupsDetailed(prefix) {
   }
 }
 
-module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups, poleGroupOf, membersOfGroupRecursive, listAdGroupsDetailed };
+// Extrait la plateforme (pole) depuis les groupes memberOf :
+// groupe GU-<Pôle>[-<Rôle>] de l'OU "Poles", ou groupe GU-POLE-<...>
+function poleFromGroups(groups) {
+  const gInPoles = groups.find((x) => /,OU=Poles,/i.test(String(x)) && /^CN=GU-/i.test(String(x)));
+  const gPole = groups.find((x) => /^CN=GU-POLE-/i.test(String(x)));
+  const cn = (gInPoles || gPole || '').split(',')[0].replace(/^CN=GU-(POLE-)?/i, '');
+  return cn.replace(/-[A-Z]{2,4}$/, '').toUpperCase();
+}
+
+// Organigramme depuis l'AD, groupé par plateforme :
+// responsables = membres (récursif) des groupes GU-*-CS / GU-*-RA / GU-Pole-DIR / GU-Pole-RA / GU-Pole-DP,
+// puis le reste du personnel groupé par service.
+async function listAdHierarchy() {
+  const cfg = await getConfig();
+  if (!(cfg.url && cfg.bindDn && cfg.baseDn)) return [];
+  const users = await listAdUsers();
+  if (!users.length) return [];
+  const client = new Client({ url: cfg.url, timeout: 15000, connectTimeout: 8000, tlsOptions: { rejectUnauthorized: false } });
+  const respEmails = new Set();
+  try {
+    await client.bind(cfg.bindDn, cfg.bindPassword);
+    const { searchEntries: respGroups } = await client.search(cfg.baseDn, {
+      filter: '(&(objectClass=group)(|(cn=GU-*-CS)(cn=GU-*-RA)(cn=GU-*-DIR)(cn=GU-Pole-DIR)(cn=GU-Pole-RA)(cn=GU-Pole-DP)))',
+      scope: 'sub', attributes: ['dn'], sizeLimit: 100,
+    });
+    for (const g of respGroups) {
+      const { searchEntries } = await client.search(cfg.baseDn, {
+        filter: `(&(objectClass=user)(mail=*)(memberOf:1.2.840.113556.1.4.1941:=${escFilter(g.dn)}))`,
+        scope: 'sub', attributes: ['mail'], sizeLimit: 500,
+      });
+      searchEntries.forEach((e) => e.mail && respEmails.add(String(e.mail).toLowerCase()));
+    }
+  } catch (e) {
+    console.error('[ldap] responsables organigramme:', e.message);
+  } finally {
+    try { await client.unbind(); } catch (_) { /* ignore */ }
+  }
+  const byPole = new Map();
+  for (const u of users) {
+    const pole = u.pole || 'SANS PLATEFORME';
+    if (!byPole.has(pole)) byPole.set(pole, []);
+    byPole.get(pole).push(u);
+  }
+  return Array.from(byPole.entries()).map(([pole, list]) => {
+    const responsables = list.filter((u) => respEmails.has(u.email));
+    const autres = list.filter((u) => !respEmails.has(u.email));
+    const byService = new Map();
+    for (const u of autres) {
+      const sv = u.service || '(sans service)';
+      if (!byService.has(sv)) byService.set(sv, []);
+      byService.get(sv).push(u);
+    }
+    const services = Array.from(byService.entries())
+      .map(([service, us]) => ({ service, users: us }))
+      .sort((a, b) => a.service.localeCompare(b.service, 'fr'));
+    return { pole, total: list.length, responsables, services };
+  }).sort((a, b) => a.pole.localeCompare(b.pole, 'fr'));
+}
+
+module.exports = { configured, listAdUsers, listAdGroups, invalidateCache, getConfig, probe, explainLdapError, groupByService, ancestorGroups, poleGroupOf, membersOfGroupRecursive, listAdGroupsDetailed, listAdHierarchy, poleFromGroups };

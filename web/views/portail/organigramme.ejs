@@ -1,0 +1,32 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🗺️ Organigramme</h1>
+<% if (!adEnabled) { %>
+  <div class="alert alert-error">Annuaire AD non configuré — l'organigramme nécessite la connexion LDAP (paramétrage admin).</div>
+<% } else if (!arbre.length) { %>
+  <p class="muted">Aucune donnée dans l'annuaire.</p>
+<% } else { %>
+  <p class="muted"><%= arbre.length %> plateformes — cliquez pour déplier. Les responsables (groupes CS/RA/DIR) apparaissent en premier.</p>
+  <% arbre.forEach(p => { %>
+  <details class="card" style="margin-bottom:10px" open>
+    <summary style="cursor:pointer;font-weight:700;font-size:16px">🏷️ <%= p.pole %> (<%= p.total %>)</summary>
+    <% if (p.responsables.length) { %>
+    <h3 style="margin:10px 0 4px">Responsables</h3>
+    <ul style="line-height:1.7">
+      <% p.responsables.forEach(u => { %>
+      <li>👤 <strong><%= u.prenom %> <%= u.nom %></strong><% if (u.fonction) { %> — <em class="muted"><%= u.fonction %></em><% } %> <span class="muted">(<%= u.email %>)</span></li>
+      <% }) %>
+    </ul>
+    <% } %>
+    <% p.services.forEach(s => { %>
+    <details style="margin:6px 0 6px 12px">
+      <summary style="cursor:pointer">📁 <%= s.service %> (<%= s.users.length %>)</summary>
+      <ul style="line-height:1.6">
+        <% s.users.forEach(u => { %><li><%= u.prenom %> <%= u.nom %><% if (u.fonction) { %> — <em class="muted"><%= u.fonction %></em><% } %></li><% }) %>
+      </ul>
+    </details>
+    <% }) %>
+  </details>
+  <% }) %>
+<% } %>
+<%- include('../partials/footer') %>

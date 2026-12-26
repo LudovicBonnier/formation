@@ -1,0 +1,24 @@
+<%- include('../partials/head', { titre }) %>
+<%- include('../partials/header') %>
+<h1>🏢 Portail interne ADAPEI 42</h1>
+<p class="muted">Bienvenue <%= user.prenom %> <%= user.nom %> — choisissez un module :</p>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px">
+  <a class="card" href="<%= formationHome %>" style="text-decoration:none;color:inherit">
+    <h2 style="margin-top:0">📚 Formation</h2>
+    <p class="muted">Catalogue, inscriptions, vœux, émargement, suivi manager/back-office.</p>
+  </a>
+  <a class="card" href="/recrutement" style="text-decoration:none;color:inherit">
+    <h2 style="margin-top:0">🤝 Recrutement</h2>
+    <p class="muted">Offres internes et suivi des candidatures.</p>
+  </a>
+  <a class="card" href="/organigramme" style="text-decoration:none;color:inherit">
+    <h2 style="margin-top:0">🗺️ Organigramme</h2>
+    <p class="muted">Arborescence de l'association (données annuaire AD, pôles et responsables).</p>
+  </a>
+  <a class="card" href="https://annuaire.adapei42.fr/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
+    <h2 style="margin-top:0">📖 Annuaire LTB ↗</h2>
+    <p class="muted">Annuaire LTB (annuaire.adapei42.fr) — s'ouvre dans un nouvel onglet (même SSO).</p>
+  </a>
+</div>
+<%- include('../partials/footer') %>
