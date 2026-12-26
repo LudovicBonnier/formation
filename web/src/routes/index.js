@@ -7,7 +7,7 @@ const router = express.Router();
 router.get('/', requireAuth, (req, res) => {
   // Portail applicatif : tuiles des modules (le module Formation mène à l'espace selon le rôle)
   const map = { salarie: '/portail/salarie', manager: '/portail/manager', formateur: '/portail/formateur', backoffice: '/portail/backoffice', admin: '/portail/backoffice' };
-  res.render('portail/home', { titre: 'Portail interne', formationHome: map[req.user.role] || '/portail/salarie' });
+  res.render('portail/home', { titre: 'Applications Internes', formationHome: map[req.user.role] || '/portail/salarie' });
 });
 
 // Module Formation : alias /formation/* vers les espaces existants

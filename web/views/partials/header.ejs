@@ -1,7 +1,7 @@
 <div class="mobile-topbar">
   <button id="sidebar-toggle-mobile" class="sidebar-toggle" title="Menu">☰</button>
   <img class="mobile-logo" src="/img/logo-adapei.png?v=<%= appVersion %>" alt="ADAPEI 42">
-  <span class="mobile-brand">Formation ADAPEI 42</span>
+  <span class="mobile-brand">Applications Internes ADAPEI 42</span>
 </div>
 <% if (locals.impersonator) { %>
 <div class="impersonate-banner">
@@ -16,13 +16,13 @@
   <div class="sidebar-head">
     <a class="brand" href="/">
       <img class="logo-icon" src="/img/logo-adapei.png?v=<%= appVersion %>" alt="ADAPEI 42">
-      <img class="logo-full" src="/img/logo-adapei.png?v=<%= appVersion %>" alt="ADAPEI 42 — Portail formation">
+      <img class="logo-full" src="/img/logo-adapei.png?v=<%= appVersion %>" alt="ADAPEI 42 — Applications Internes">
     </a>
     <button id="sidebar-toggle" class="sidebar-toggle" title="Replier / déplier le menu"><span class="tg-ic">«</span><span class="lbl">Replier</span></button>
   </div>
   <% if (locals.user) { %>
   <nav class="side-nav">
-    <a href="/" title="Accueil du portail"><span class="ic">🏢</span><span class="lbl">Portail</span></a>
+    <a href="/" title="Accueil du portail"><span class="ic">🏢</span><span class="lbl">Accueil</span></a>
     <a href="/portail/salarie/" title="Module Formation"><span class="ic">📚</span><span class="lbl">Formation</span></a>
     <a href="/recrutement" title="Module Recrutement"><span class="ic">🤝</span><span class="lbl">Recrutement</span></a>
     <% if (user.role === 'backoffice' || user.role === 'admin') { %><a href="/recrutement/admin" title="Espace RH recrutement"><span class="ic">🛠️</span><span class="lbl">Recrutement RH</span></a><% } %>
